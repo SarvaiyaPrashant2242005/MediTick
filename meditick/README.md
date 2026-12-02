@@ -1,17 +1,44 @@
-# meditick
+# MediTick
 
-A new Flutter project.
+Offline-first medication reminder, dose tracking, and cloud-synced adherence tracker built with **Flutter**, **Hive**, **Riverpod**, **flutter_local_notifications**, and **Firebase** (`firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_messaging`).
 
-## Getting Started
+## Key Features
 
-This project is a starting point for a Flutter application.
+- **100% Offline-First Core**: Hive is the primary source of truth. Adding, editing, pausing, deleting medicines, logging doses, and receiving local reminders work without internet or Firebase availability.
+- **Reliable Local Reminders & Boot Recovery**: Uses `flutter_local_notifications` + `timezone` + `flutter_timezone` with Android notification channels, exact-alarm permission handling with `inexactAllowWhileIdle` fallback, deterministic notification IDs (preventing duplicates), and a native Android `BootRecoveryReceiver` (`BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`) to reconcile and restore scheduled alarms after device reboot.
+- **Explicit Dose Confirmation**: Tapping or dismissing a notification opens the app without altering dose status. Only explicit user action (`Take`, `Skip`, or notification action buttons) marks a dose.
+- **Tombstone Soft Deletion**: Deleting a medicine sets `deletedAt` for sync propagation and stops future scheduled reminders while preserving historical `DoseRecord` entries (`medicineName` and `dosage` snapshots) in History & Analytics.
+- **Offline-First Cloud Synchronization**: `SyncService` queues local mutations in Hive across restarts, coalesces updates, retries with bounded exponential backoff (`maxSyncRetries = 5`), verifies Firestore reachability beyond interface state, resolves conflicts via explicit **Last-Write-Wins (LWW)** on `updatedAt`, and prevents feedback loops.
+- **User-Scoped Firebase Security**: Data is stored strictly under `users/{userId}/...` (anonymous or email-linked UID) and protected by [firestore.rules](firestore.rules).
+- **Separate FCM Preferences**: Disabling Firebase Cloud Messaging cleans up the device token and suppresses remote pushes without ever disabling local medicine reminders.
 
-A few resources to get you started if this is your first Flutter project:
+## Architecture Overview
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details on data models, synchronization, conflict resolution, security rules, and notification scheduling.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```text
+lib/
+  core/          # Constants, Hive box keys, theme, deterministic IDs
+  models/        # Medicine, DoseRecord, AppSettings, SyncOperation, DeviceRegistration
+  repositories/  # MedicineRepository, DoseRepository, SettingsRepository, SyncRepository
+  services/      # DatabaseService, TimezoneService, FirebaseService, AuthService,
+                 # FirestoreService, ConnectivityService, SyncService,
+                 # NotificationService, FirebaseMessagingService, boot_recovery
+  providers/     # Riverpod 3 providers & MediTickActionsController
+  features/      # Today Dashboard, Medicines, History & Analytics, Settings
+```
+
+## Running & Verification
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+To deploy Firestore Security Rules to the connected Firebase project:
+
+```bash
+firebase deploy --only firestore:rules
+```
