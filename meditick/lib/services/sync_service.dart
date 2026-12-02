@@ -248,10 +248,8 @@ class SyncService {
         await _syncRepo.resetFailedRetries(now: timestamp);
       }
 
-      // 1. Push pending local operations
-      final pushOutcome = await _pushPendingOperations(userId, timestamp);
-
-      // 2. Pull remote updates (LWW resolution, no feedback loops)
+      // 1. Pull remote updates FIRST so newer remote writes win LWW before
+      //    any older local pending edits can overwrite Firestore.
       var pulledCount = 0;
       String? pullError;
       try {
@@ -264,7 +262,10 @@ class SyncService {
         pullError = e.toString();
       }
 
-      final completedAt = DateTime.now().toUtc();
+      // 2. Push remaining local pending operations (including local LWW winners).
+      final pushOutcome = await _pushPendingOperations(userId, timestamp);
+
+      final completedAt = timestamp;
       final combinedError =
           pullError ??
           (pushOutcome.failedCount > 0 ? pushOutcome.lastError : null);
