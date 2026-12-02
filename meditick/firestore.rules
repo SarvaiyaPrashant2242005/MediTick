@@ -1,0 +1,148 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestampOrNull(value) {
+      return value == null || value is timestamp;
+    }
+
+    function isValidMedicine(data, docId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'dosage',
+          'frequency',
+          'scheduleTimes',
+          'createdAt',
+          'updatedAt',
+          'schemaVersion'
+        ])
+        && data.id == docId
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 150
+        && data.dosage is string
+        && data.dosage.size() <= 100
+        && data.frequency in ['daily', 'specificDays', 'everyXDays', 'asNeeded']
+        && data.scheduleTimes is list
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidTimestampOrNull(data.get('deletedAt', null))
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1;
+    }
+
+    function isValidDoseRecord(data, docId) {
+      return data.keys().hasAll([
+          'id',
+          'medicineId',
+          'medicineName',
+          'dosage',
+          'scheduledTime',
+          'status',
+          'createdAt',
+          'updatedAt',
+          'schemaVersion'
+        ])
+        && data.id == docId
+        && data.medicineId is string
+        && data.medicineId.size() > 0
+        && data.medicineName is string
+        && data.dosage is string
+        && data.scheduledTime is timestamp
+        && isValidTimestampOrNull(data.get('takenTime', null))
+        && data.status in ['scheduled', 'taken', 'skipped', 'missed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && isValidTimestampOrNull(data.get('deletedAt', null))
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1;
+    }
+
+    function isValidPreferences(data) {
+      return data.keys().hasAll([
+          'id',
+          'localRemindersEnabled',
+          'fcmEnabled',
+          'soundEnabled',
+          'vibrationEnabled',
+          'cloudSyncEnabled',
+          'createdAt',
+          'updatedAt',
+          'schemaVersion'
+        ])
+        && data.id == 'preferences'
+        && data.localRemindersEnabled is bool
+        && data.fcmEnabled is bool
+        && data.soundEnabled is bool
+        && data.vibrationEnabled is bool
+        && data.cloudSyncEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1;
+    }
+
+    function isValidDevice(data, deviceId) {
+      return data.keys().hasAll([
+          'id',
+          'fcmEnabled',
+          'updatedAt',
+          'schemaVersion'
+        ])
+        && data.id == deviceId
+        && data.fcmEnabled is bool
+        && (data.get('fcmToken', null) == null || data.fcmToken is string)
+        && data.updatedAt is timestamp
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1;
+    }
+
+    match /users/{userId} {
+      // User root document is not used directly; only subcollections below.
+      allow read, write: if false;
+
+      match /medicines/{medicineId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidMedicine(request.resource.data, medicineId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /doseRecords/{doseRecordId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidDoseRecord(request.resource.data, doseRecordId);
+        allow delete: if isOwner(userId);
+      }
+
+      match /settings/preferences {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidPreferences(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      match /devices/{deviceId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && isValidDevice(request.resource.data, deviceId);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Deny all other paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
