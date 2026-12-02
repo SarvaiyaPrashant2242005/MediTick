@@ -83,7 +83,9 @@ class DoseRepository {
         toLocal,
       );
 
-      for (final localOcc in occurrences.take(AppConstants.maxScheduledPerMedicine)) {
+      for (final localOcc in occurrences.take(
+        AppConstants.maxScheduledPerMedicine,
+      )) {
         final utcOcc = localOcc.toUtc();
         final doseId = IdGenerator.scheduledDoseId(medicine.id, utcOcc);
         final existing = _db.doseRecordsBox.get(doseId);

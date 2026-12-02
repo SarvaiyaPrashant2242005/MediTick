@@ -35,7 +35,8 @@ class FakeNotificationGateway implements NotificationGateway {
   }) async => true;
 
   @override
-  Future<NotificationAppLaunchDetails?> getNotificationAppLaunchDetails() async =>
+  Future<NotificationAppLaunchDetails?>
+  getNotificationAppLaunchDetails() async =>
       const NotificationAppLaunchDetails(false);
 
   @override

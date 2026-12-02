@@ -93,11 +93,15 @@ class _RouterRefreshNotifier extends ChangeNotifier {
 
   final Ref _ref;
   late final ProviderSubscription<AuthState> _sub;
+  bool _disposed = false;
 
-  void trigger() => notifyListeners();
+  void trigger() {
+    if (!_disposed) notifyListeners();
+  }
 
   @override
   void dispose() {
+    _disposed = true;
     _sub.close();
     super.dispose();
   }

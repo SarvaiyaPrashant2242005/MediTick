@@ -168,10 +168,7 @@ void main() {
         now: t0,
       );
       expect(failed1!.retryCount, 1);
-      expect(
-        failed1.nextRetryAt,
-        t0.add(const Duration(seconds: 5)),
-      );
+      expect(failed1.nextRetryAt, t0.add(const Duration(seconds: 5)));
 
       final failed2 = await syncRepo.markAttemptFailed(
         ops.first.id,
@@ -179,10 +176,7 @@ void main() {
         now: t0.add(const Duration(seconds: 5)),
       );
       expect(failed2!.retryCount, 2);
-      expect(
-        failed2.nextRetryAt,
-        t0.add(const Duration(seconds: 15)),
-      );
+      expect(failed2.nextRetryAt, t0.add(const Duration(seconds: 15)));
 
       // Not ready before nextRetryAt.
       expect(

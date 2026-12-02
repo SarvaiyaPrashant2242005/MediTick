@@ -14,9 +14,12 @@ class MedicineRepository {
   final SyncRepository _syncRepo;
 
   List<Medicine> getAllMedicines({bool includeDeleted = false}) {
-    final list = _db.medicinesBox.values.where((m) {
-      return includeDeleted || !m.isDeleted;
-    }).toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final list =
+        _db.medicinesBox.values.where((m) {
+          return includeDeleted || !m.isDeleted;
+        }).toList()..sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
     return list;
   }
 
@@ -100,7 +103,10 @@ class MedicineRepository {
     return medicine;
   }
 
-  Future<Medicine> updateMedicine(Medicine updatedInput, {DateTime? now}) async {
+  Future<Medicine> updateMedicine(
+    Medicine updatedInput, {
+    DateTime? now,
+  }) async {
     final existing = _db.medicinesBox.get(updatedInput.id);
     final timestamp = (now ?? DateTime.now()).toUtc();
     final sortedTimes = List<String>.from(updatedInput.scheduleTimes)..sort();

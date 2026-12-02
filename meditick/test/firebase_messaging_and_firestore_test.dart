@@ -124,9 +124,7 @@ void main() {
       when(() => usersCol.doc('uid_123')).thenReturn(userDoc);
       when(() => userDoc.collection('medicines')).thenReturn(medsCol);
       when(() => medsCol.doc('med_1')).thenReturn(medDoc);
-      when(
-        () => medDoc.set(any(), any()),
-      ).thenAnswer((_) async {});
+      when(() => medDoc.set(any(), any())).thenAnswer((_) async {});
 
       final service = FirestoreService(
         FirebaseService(),
@@ -282,10 +280,7 @@ void main() {
 
         // Notification tap emits navigation route
         msgGateway.openedController.add(
-          const RemoteMessage(
-            messageId: 'm2',
-            data: {'route': '/history'},
-          ),
+          const RemoteMessage(messageId: 'm2', data: {'route': '/history'}),
         );
         await Future<void>.delayed(const Duration(milliseconds: 20));
         expect(navEvents.map((e) => e.route), contains('/history'));

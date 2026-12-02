@@ -66,24 +66,24 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
 
 final Provider<NotificationService> notificationServiceProvider =
     Provider<NotificationService>((ref) {
-  late final NotificationService service;
-  service = NotificationService(
-    databaseService: ref.watch(databaseServiceProvider),
-    timezoneService: ref.watch(timezoneServiceProvider),
-    medicineRepository: ref.watch(medicineRepositoryProvider),
-    doseRepository: ref.watch(doseRepositoryProvider),
-    settingsRepository: ref.watch(settingsRepositoryProvider),
-    onExplicitDoseAction: (doseId, status) async {
-      await ref
-          .read(doseRepositoryProvider)
-          .updateDoseStatus(doseId: doseId, status: status);
-      await service.reconcileReminders();
-      unawaited(ref.read(syncServiceProvider).syncNow());
-    },
-  );
-  ref.onDispose(() => unawaited(service.dispose()));
-  return service;
-});
+      late final NotificationService service;
+      service = NotificationService(
+        databaseService: ref.watch(databaseServiceProvider),
+        timezoneService: ref.watch(timezoneServiceProvider),
+        medicineRepository: ref.watch(medicineRepositoryProvider),
+        doseRepository: ref.watch(doseRepositoryProvider),
+        settingsRepository: ref.watch(settingsRepositoryProvider),
+        onExplicitDoseAction: (doseId, status) async {
+          await ref
+              .read(doseRepositoryProvider)
+              .updateDoseStatus(doseId: doseId, status: status);
+          await service.reconcileReminders();
+          unawaited(ref.read(syncServiceProvider).syncNow());
+        },
+      );
+      ref.onDispose(() => unawaited(service.dispose()));
+      return service;
+    });
 
 final Provider<SyncService> syncServiceProvider = Provider<SyncService>((ref) {
   final service = SyncService(

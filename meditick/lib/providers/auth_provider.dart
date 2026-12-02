@@ -92,11 +92,13 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> _applySignedInUser(AuthUserInfo user) async {
+    if (!ref.mounted) return;
     final settingsRepo = ref.read(settingsRepositoryProvider);
     final remote = ref.read(remoteDataSourceProvider);
 
     await settingsRepo.setGuestSessionActive(user.isAnonymous);
     await settingsRepo.setActiveAccountUid(user.uid);
+    if (!ref.mounted) return;
 
     UserProfile? profile;
     try {
@@ -104,6 +106,7 @@ class AuthController extends Notifier<AuthState> {
     } catch (_) {
       // Offline or rules fallback — construct local representation safely.
     }
+    if (!ref.mounted) return;
 
     final now = DateTime.now().toUtc();
     profile ??= UserProfile(
@@ -142,10 +145,12 @@ class AuthController extends Notifier<AuthState> {
 
     await settingsRepo.setOnboardingCompleted(true);
     await settingsRepo.setGuestSessionActive(true);
+    if (!ref.mounted) return;
 
     try {
       final user = await authService.signInAsGuest();
       await _applySignedInUser(user);
+      if (!ref.mounted) return;
       unawaited(
         ref
             .read(firebaseMessagingServiceProvider)

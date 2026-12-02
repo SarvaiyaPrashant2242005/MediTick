@@ -66,10 +66,7 @@ class NotificationPermissionStatus {
 }
 
 class NotificationNavigationEvent {
-  const NotificationNavigationEvent({
-    required this.payload,
-    this.actionId,
-  });
+  const NotificationNavigationEvent({required this.payload, this.actionId});
 
   final NotificationPayload payload;
   final String? actionId;

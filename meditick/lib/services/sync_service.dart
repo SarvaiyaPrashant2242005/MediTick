@@ -113,10 +113,11 @@ class SyncService {
   StreamSubscription<ConnectionStatus>? _connectivitySub;
   StreamSubscription<int>? _queueSub;
   bool _autoSyncStarted = false;
+  bool _disposed = false;
 
   void _emit(SyncState next) {
     _state = next;
-    if (!_stateController.isClosed) {
+    if (!_disposed && !_stateController.isClosed) {
       _stateController.add(next);
     }
   }
@@ -141,10 +142,7 @@ class SyncService {
 
   /// Runs a single-flight synchronization cycle. Concurrent calls join the
   /// active sync future instead of running overlapping jobs.
-  Future<SyncResult> syncNow({
-    bool forceRetryFailed = false,
-    DateTime? now,
-  }) {
+  Future<SyncResult> syncNow({bool forceRetryFailed = false, DateTime? now}) {
     final active = _activeSyncFuture;
     if (active != null) return active;
 
@@ -160,6 +158,9 @@ class SyncService {
     required bool forceRetryFailed,
     DateTime? now,
   }) async {
+    if (_disposed) {
+      return const SyncResult(pushedCount: 0, pulledCount: 0, failedCount: 0);
+    }
     final timestamp = (now ?? DateTime.now()).toUtc();
     final settings = _settingsRepo.getSettings();
 
@@ -497,7 +498,10 @@ class SyncService {
       if (shouldApply) {
         await _settingsRepo.applyRemoteSettings(remoteSettings, syncedAt: now);
         await _syncRepo.remove(
-          SyncOperation.queueKey(SyncEntityType.settings, HiveBoxes.settingsKey),
+          SyncOperation.queueKey(
+            SyncEntityType.settings,
+            HiveBoxes.settingsKey,
+          ),
         );
         appliedCount++;
       }
@@ -542,6 +546,7 @@ class SyncService {
   }
 
   Future<void> dispose() async {
+    _disposed = true;
     await _connectivitySub?.cancel();
     await _queueSub?.cancel();
     await _stateController.close();
