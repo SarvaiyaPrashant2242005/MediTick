@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "576957963925",
+    "project_id": "meditick-da887",
+    "storage_bucket": "meditick-da887.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:576957963925:android:11b4019d16cf8f357f059c",
+        "android_client_info": {
+          "package_name": "com.example.meditick"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiMJHQH4_5r0NBxtzasSGG7etWVcNl7yk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
