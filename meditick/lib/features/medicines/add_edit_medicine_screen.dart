@@ -188,9 +188,8 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
                       labelText: 'Dosage',
                       hintText: 'e.g., 500 mg or 1',
                     ),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Enter dosage'
-                        : null,
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Enter dosage' : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -220,11 +219,11 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<MedicineFrequency>(
               initialValue: _frequency,
-              decoration: const InputDecoration(labelText: 'Schedule Frequency'),
+              decoration: const InputDecoration(
+                labelText: 'Schedule Frequency',
+              ),
               items: MedicineFrequency.values
-                  .map(
-                    (f) => DropdownMenuItem(value: f, child: Text(f.label)),
-                  )
+                  .map((f) => DropdownMenuItem(value: f, child: Text(f.label)))
                   .toList(),
               onChanged: (v) {
                 if (v != null) setState(() => _frequency = v);

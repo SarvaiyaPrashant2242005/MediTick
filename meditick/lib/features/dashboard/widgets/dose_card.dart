@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/models/dose_record.dart';
 import 'package:meditick/models/dose_status.dart';
 
@@ -24,8 +25,11 @@ class DoseCard extends StatelessWidget {
     final isTaken = dose.status == DoseStatus.taken;
     final isSkipped = dose.status == DoseStatus.skipped;
 
-    final (Color badgeBg, Color badgeFg, String statusText) = switch (dose
-        .status) {
+    final (
+      Color badgeBg,
+      Color badgeFg,
+      String statusText,
+    ) = switch (dose.status) {
       DoseStatus.taken => (
         Colors.green.shade50,
         Colors.green.shade800,
@@ -36,14 +40,10 @@ class DoseCard extends StatelessWidget {
         Colors.grey.shade800,
         'Skipped',
       ),
-      DoseStatus.missed => (
-        Colors.red.shade50,
-        Colors.red.shade800,
-        'Missed',
-      ),
+      DoseStatus.missed => (Colors.red.shade50, Colors.red.shade800, 'Missed'),
       DoseStatus.scheduled => (
-        Colors.teal.shade50,
-        Colors.teal.shade800,
+        AppTheme.lightGreen,
+        AppTheme.primaryGreen,
         'Scheduled',
       ),
     };

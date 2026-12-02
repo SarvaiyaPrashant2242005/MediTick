@@ -119,4 +119,29 @@ class SettingsRepository {
     final merged = current.mergeFromFirestoreMap(remoteMap, syncedAt: syncedAt);
     await _db.settingsBox.put(HiveBoxes.settingsKey, merged);
   }
+
+  bool get isOnboardingCompleted =>
+      (_db.appMetaBox.get(HiveBoxes.onboardingCompletedKey) as bool?) ?? false;
+
+  Future<void> setOnboardingCompleted(bool completed) async {
+    await _db.appMetaBox.put(HiveBoxes.onboardingCompletedKey, completed);
+  }
+
+  bool get isGuestSessionActive =>
+      (_db.appMetaBox.get(HiveBoxes.guestSessionActiveKey) as bool?) ?? false;
+
+  Future<void> setGuestSessionActive(bool active) async {
+    await _db.appMetaBox.put(HiveBoxes.guestSessionActiveKey, active);
+  }
+
+  String? get activeAccountUid =>
+      _db.appMetaBox.get(HiveBoxes.activeAccountUidKey) as String?;
+
+  Future<void> setActiveAccountUid(String? uid) async {
+    if (uid == null) {
+      await _db.appMetaBox.delete(HiveBoxes.activeAccountUidKey);
+    } else {
+      await _db.appMetaBox.put(HiveBoxes.activeAccountUidKey, uid);
+    }
+  }
 }

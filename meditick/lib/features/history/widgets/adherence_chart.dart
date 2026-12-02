@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/providers/app_state_providers.dart';
 
 class AdherenceChart extends StatelessWidget {
@@ -26,14 +27,16 @@ class AdherenceChart extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: points.map((p) {
                   final dayLabel = DateFormat.E().format(p.day);
-                  final heightFactor = p.total == 0 ? 0.08 : p.rate.clamp(0.1, 1.0);
+                  final heightFactor = p.total == 0
+                      ? 0.08
+                      : p.rate.clamp(0.1, 1.0);
                   final barColor = p.total == 0
                       ? Colors.grey.shade200
                       : p.rate >= 0.8
-                      ? Colors.teal
+                      ? AppTheme.primaryGreen
                       : p.rate >= 0.5
-                      ? Colors.amber.shade700
-                      : Colors.red.shade400;
+                      ? AppTheme.warningAmber
+                      : AppTheme.errorRed;
 
                   return Expanded(
                     child: Padding(

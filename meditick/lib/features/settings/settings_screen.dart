@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/providers/app_state_providers.dart';
 import 'package:meditick/services/connectivity_service.dart';
 
@@ -85,8 +86,7 @@ class SettingsScreen extends ConsumerWidget {
     final settingsAsync = ref.watch(settingsProvider);
     final settings = settingsAsync.asData?.value;
     final syncState = ref.watch(syncStateProvider).asData?.value;
-    final pendingCount =
-        ref.watch(pendingSyncCountProvider).asData?.value ?? 0;
+    final pendingCount = ref.watch(pendingSyncCountProvider).asData?.value ?? 0;
     final lastSync = ref.watch(lastSyncTimeProvider);
     final conn =
         ref.watch(connectivityStatusProvider).asData?.value ??
@@ -126,7 +126,7 @@ class SettingsScreen extends ConsumerWidget {
                             : Icons.cloud_done_outlined,
                         color: conn == ConnectionStatus.offline
                             ? Colors.orange.shade800
-                            : Colors.teal,
+                            : AppTheme.primaryGreen,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -173,9 +173,8 @@ class SettingsScreen extends ConsumerWidget {
                         child: FilledButton.icon(
                           onPressed: syncState?.isSyncing == true
                               ? null
-                              : () => controller.syncNow(
-                                  forceRetryFailed: true,
-                                ),
+                              : () =>
+                                    controller.syncNow(forceRetryFailed: true),
                           icon: const Icon(Icons.sync, size: 18),
                           label: const Text('Sync Now'),
                         ),
@@ -231,11 +230,8 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       if (authUser == null || authUser.isAnonymous)
                         OutlinedButton(
-                          onPressed: () => _showAccountDialog(
-                            context,
-                            ref,
-                            isLinking: true,
-                          ),
+                          onPressed: () =>
+                              _showAccountDialog(context, ref, isLinking: true),
                           child: const Text('Link Email'),
                         ),
                       OutlinedButton(
@@ -355,7 +351,7 @@ class _SectionHeader extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: Colors.teal.shade800,
+          color: AppTheme.darkGreen,
           letterSpacing: 0.3,
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/features/dashboard/widgets/adherence_summary_card.dart';
 import 'package:meditick/features/dashboard/widgets/dose_card.dart';
 import 'package:meditick/features/dashboard/widgets/sync_status_badge.dart';
@@ -84,7 +85,7 @@ class DashboardScreen extends ConsumerWidget {
                       Icon(
                         Icons.medication_liquid_outlined,
                         size: 40,
-                        color: Colors.teal.shade300,
+                        color: AppTheme.secondaryGreen,
                       ),
                       const SizedBox(height: 10),
                       const Text(

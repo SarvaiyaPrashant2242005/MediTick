@@ -23,6 +23,7 @@ class DatabaseService {
       _hive.box<SyncOperation>(HiveBoxes.syncQueue);
   Box<dynamic> get notificationMetaBox =>
       _hive.box<dynamic>(HiveBoxes.notificationMeta);
+  Box<dynamic> get appMetaBox => _hive.box<dynamic>(HiveBoxes.appMeta);
 
   Future<void> init({String? testPath}) async {
     if (_initialized) return;
@@ -41,6 +42,7 @@ class DatabaseService {
       _hive.openBox<AppSettings>(HiveBoxes.settings),
       _hive.openBox<SyncOperation>(HiveBoxes.syncQueue),
       _hive.openBox<dynamic>(HiveBoxes.notificationMeta),
+      _hive.openBox<dynamic>(HiveBoxes.appMeta),
     ]);
 
     if (!settingsBox.containsKey(HiveBoxes.settingsKey)) {

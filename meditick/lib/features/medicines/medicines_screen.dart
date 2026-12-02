@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/features/medicines/add_edit_medicine_screen.dart';
 import 'package:meditick/models/medicine.dart';
 import 'package:meditick/models/sync_status.dart';
@@ -66,7 +67,7 @@ class MedicinesScreen extends ConsumerWidget {
                     Icon(
                       Icons.medication_outlined,
                       size: 56,
-                      color: Colors.teal.shade300,
+                      color: AppTheme.secondaryGreen,
                     ),
                     const SizedBox(height: 12),
                     const Text(

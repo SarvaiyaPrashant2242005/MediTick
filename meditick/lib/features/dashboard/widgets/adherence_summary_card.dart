@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/models/dose_record.dart';
 import 'package:meditick/models/dose_status.dart';
 import 'package:meditick/providers/app_state_providers.dart';
@@ -25,8 +26,8 @@ class AdherenceSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.teal.shade700, Colors.teal.shade500],
+        gradient: const LinearGradient(
+          colors: [AppTheme.darkGreen, AppTheme.primaryGreen],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

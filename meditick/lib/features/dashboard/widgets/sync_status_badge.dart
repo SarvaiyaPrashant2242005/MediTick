@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/providers/app_state_providers.dart';
 import 'package:meditick/services/connectivity_service.dart';
 
@@ -31,8 +32,8 @@ class SyncStatusBadge extends ConsumerWidget {
     )) {
       (true, _, _, _) => (
         Icons.sync,
-        Colors.teal.shade50,
-        Colors.teal.shade800,
+        AppTheme.lightGreen,
+        AppTheme.primaryGreen,
         'Syncing',
       ),
       (_, true, _, _) => (

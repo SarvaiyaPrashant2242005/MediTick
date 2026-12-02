@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/features/history/widgets/adherence_chart.dart';
 import 'package:meditick/models/dose_status.dart';
 import 'package:meditick/providers/app_state_providers.dart';
@@ -40,7 +41,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               _MiniMetricCard(
                 label: 'Adherence',
                 value: '${(stats.adherenceRate * 100).round()}%',
-                color: Colors.teal,
+                color: AppTheme.primaryGreen,
               ),
               const SizedBox(width: 8),
               _MiniMetricCard(
@@ -106,7 +107,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   Colors.orange.shade700,
                 ),
                 DoseStatus.missed => (Icons.cancel, Colors.red.shade700),
-                DoseStatus.scheduled => (Icons.schedule, Colors.teal),
+                DoseStatus.scheduled => (Icons.schedule, AppTheme.primaryGreen),
               };
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),

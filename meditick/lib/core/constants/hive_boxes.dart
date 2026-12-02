@@ -6,7 +6,13 @@ class HiveBoxes {
   static const String settings = 'settings_box';
   static const String syncQueue = 'sync_queue_box';
   static const String notificationMeta = 'notification_meta_box';
+  static const String appMeta = 'app_meta_box';
 
   static const String settingsKey = 'app_settings';
   static const String scheduledIdsKey = 'scheduled_notification_ids';
+  static const String onboardingCompletedKey = 'onboarding_completed';
+  static const String guestSessionActiveKey = 'guest_session_active';
+  static const String activeAccountUidKey = 'active_account_uid';
+  static const String pendingGuestMergeKey = 'pending_guest_merge';
+  static const String passwordResetSentAtKey = 'password_reset_sent_at';
 }
