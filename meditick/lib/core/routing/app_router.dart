@@ -8,6 +8,7 @@ import 'package:meditick/features/auth/splash_screen.dart';
 import 'package:meditick/features/auth/welcome_screen.dart';
 import 'package:meditick/features/navigation/main_shell.dart';
 import 'package:meditick/features/onboarding/onboarding_screen.dart';
+import 'package:meditick/features/profile/profile_screen.dart';
 import 'package:meditick/models/auth_state.dart';
 import 'package:meditick/providers/app_state_providers.dart';
 import 'package:meditick/providers/auth_provider.dart';
@@ -181,23 +182,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.profile,
-        builder: (context, state) =>
-            const _AuthRoutePlaceholder(title: 'Profile'),
+        builder: (context, state) => const ProfileScreen(),
       ),
     ],
   );
 });
-
-class _AuthRoutePlaceholder extends StatelessWidget {
-  const _AuthRoutePlaceholder({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text(title)),
-    );
-  }
-}

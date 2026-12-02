@@ -1,84 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:meditick/core/theme/app_theme.dart';
+import 'package:meditick/features/auth/widgets/guest_upgrade_banner.dart';
 import 'package:meditick/providers/app_state_providers.dart';
+import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/services/connectivity_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  Future<void> _showAccountDialog(
-    BuildContext context,
-    WidgetRef ref, {
-    required bool isLinking,
-  }) async {
-    final emailCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-
-    await showDialog<void>(
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-          isLinking ? 'Secure Account with Email' : 'Sign In with Email',
-        ),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email'),
-                validator: (v) => (v == null || !v.contains('@'))
-                    ? 'Enter a valid email'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: passCtrl,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
-                validator: (v) =>
-                    (v == null || v.length < 6) ? 'Minimum 6 characters' : null,
-              ),
-            ],
-          ),
+        title: const Text('Sign Out?'),
+        content: const Text(
+          'Your locally saved medicines and dose history stay preserved on this device.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
+            onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              final ctrl = ref.read(mediTickControllerProvider);
-              try {
-                if (isLinking) {
-                  await ctrl.linkOrCreateEmailAccount(
-                    emailCtrl.text,
-                    passCtrl.text,
-                  );
-                } else {
-                  await ctrl.signInWithEmail(emailCtrl.text, passCtrl.text);
-                }
-                if (ctx.mounted) Navigator.of(ctx).pop();
-              } catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text('Authentication failed: $e')),
-                  );
-                }
-              }
-            },
-            child: Text(isLinking ? 'Link Account' : 'Sign In'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Sign Out'),
           ),
         ],
       ),
     );
+    if (confirmed == true) {
+      await ref.read(authControllerProvider.notifier).signOut();
+    }
   }
 
   @override
@@ -93,7 +48,7 @@ class SettingsScreen extends ConsumerWidget {
         ConnectionStatus.unknown;
     final permStatus = ref.watch(notificationPermissionProvider).asData?.value;
     final messagingState = ref.watch(messagingStateProvider).asData?.value;
-    final authUser = ref.watch(authUserProvider).asData?.value;
+    final authState = ref.watch(authControllerProvider);
     final controller = ref.read(mediTickControllerProvider);
 
     if (settings == null) {
@@ -199,57 +154,59 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           const _SectionHeader('Account'),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.verified_user_outlined),
-                  title: Text(
-                    authUser == null
-                        ? 'Local-only (Offline Mode)'
-                        : authUser.isAnonymous
-                        ? 'Anonymous Cloud Profile'
-                        : (authUser.email ?? 'Authenticated User'),
-                  ),
-                  subtitle: Text(
-                    authUser == null
-                        ? 'Sign in or sync online to create a private cloud profile.'
-                        : 'UID: ${authUser.uid}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const Divider(height: 1),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Wrap(
-                    spacing: 8,
-                    children: [
-                      if (authUser == null || authUser.isAnonymous)
-                        OutlinedButton(
-                          onPressed: () =>
-                              _showAccountDialog(context, ref, isLinking: true),
-                          child: const Text('Link Email'),
-                        ),
-                      OutlinedButton(
-                        onPressed: () =>
-                            _showAccountDialog(context, ref, isLinking: false),
-                        child: const Text('Sign In'),
-                      ),
-                      if (authUser != null)
-                        TextButton(
-                          onPressed: controller.signOut,
-                          child: const Text('Sign Out'),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+          if (authState.isGuest) ...[
+            GuestUpgradeBanner(
+              onCreateAccount: () => context.push('/register'),
             ),
-          ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.person_outline_rounded),
+                title: const Text('Guest Account'),
+                subtitle: Text(
+                  authState.isOfflineFallback
+                      ? 'Offline guest session · Local storage active'
+                      : 'UID: ${authState.uid ?? 'local'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: TextButton(
+                  onPressed: () => context.push('/profile'),
+                  child: const Text('Profile'),
+                ),
+              ),
+            ),
+          ] else
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(
+                      Icons.verified_user_rounded,
+                      color: AppTheme.primaryGreen,
+                    ),
+                    title: Text(authState.profile?.fullName ?? 'MediTick User'),
+                    subtitle: Text(
+                      authState.profile?.email ??
+                          authState.user?.email ??
+                          'Authenticated Account',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => context.push('/profile'),
+                      child: const Text('Manage'),
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.logout_rounded),
+                    title: const Text('Sign Out'),
+                    onTap: () => _confirmSignOut(context, ref),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 16),
           const _SectionHeader('Local Medicine Reminders'),
           Card(
