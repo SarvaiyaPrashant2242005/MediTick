@@ -1,0 +1,204 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:meditick/core/theme/app_theme.dart';
+import 'package:meditick/core/utils/auth_validators.dart';
+import 'package:meditick/providers/auth_provider.dart';
+import 'package:meditick/services/auth_service.dart';
+
+class ForgotPasswordScreen extends ConsumerStatefulWidget {
+  const ForgotPasswordScreen({super.key});
+
+  @override
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailCtrl = TextEditingController();
+  bool _sending = false;
+  bool _sent = false;
+  String? _error;
+  int _cooldownSeconds = 0;
+  Timer? _cooldownTimer;
+
+  @override
+  void dispose() {
+    _cooldownTimer?.cancel();
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  void _startCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _cooldownSeconds = 60);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_cooldownSeconds <= 1) {
+        timer.cancel();
+        setState(() => _cooldownSeconds = 0);
+      } else {
+        setState(() => _cooldownSeconds--);
+      }
+    });
+  }
+
+  Future<void> _sendReset() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_cooldownSeconds > 0 || _sending) return;
+
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .sendPasswordResetEmail(_emailCtrl.text);
+      if (mounted) {
+        setState(() => _sent = true);
+        _startCooldown();
+      }
+    } on AuthException catch (e) {
+      // Do not reveal account existence on user-not-found.
+      if (e.code == 'user-not-found') {
+        if (mounted) {
+          setState(() => _sent = true);
+          _startCooldown();
+        }
+      } else if (mounted) {
+        setState(() => _error = e.message);
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/login');
+            }
+          },
+        ),
+        title: const Text('Reset Password'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Forgot your password?',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Enter the email address linked to your MediTick account and we will send password reset instructions.',
+                  style: TextStyle(color: AppTheme.secondaryText, fontSize: 14),
+                ),
+                const SizedBox(height: 20),
+                if (_error != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.red.shade200),
+                    ),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Colors.red.shade800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (_sent) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppTheme.lightGreen,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.mark_email_read_outlined,
+                          color: AppTheme.primaryGreen,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'If an account matches this email, a reset link has been sent. Please check your inbox and spam folder.',
+                            style: TextStyle(
+                              color: AppTheme.darkGreen,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                TextFormField(
+                  controller: _emailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email Address',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: AuthValidators.validateEmail,
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: (_sending || _cooldownSeconds > 0)
+                      ? null
+                      : _sendReset,
+                  child: _sending
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          _cooldownSeconds > 0
+                              ? 'Resend in ${_cooldownSeconds}s'
+                              : (_sent
+                                    ? 'Resend Reset Email'
+                                    : 'Send Reset Link'),
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

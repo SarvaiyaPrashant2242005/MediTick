@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:meditick/features/auth/forgot_password_screen.dart';
+import 'package:meditick/features/auth/login_screen.dart';
+import 'package:meditick/features/auth/register_screen.dart';
 import 'package:meditick/features/auth/splash_screen.dart';
 import 'package:meditick/features/auth/welcome_screen.dart';
 import 'package:meditick/features/navigation/main_shell.dart';
@@ -140,18 +143,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) =>
-            const _AuthRoutePlaceholder(title: 'Sign In'),
+        builder: (context, state) {
+          final extra = state.extra;
+          String? initialEmail;
+          var preserveGuestForMerge = false;
+          if (extra is Map<String, dynamic>) {
+            initialEmail = extra['email'] as String?;
+            preserveGuestForMerge =
+                (extra['preserveGuestForMerge'] as bool?) ?? false;
+          }
+          return LoginScreen(
+            initialEmail: initialEmail,
+            preserveGuestForMerge: preserveGuestForMerge,
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.register,
-        builder: (context, state) =>
-            const _AuthRoutePlaceholder(title: 'Create Account'),
+        builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
-        builder: (context, state) =>
-            const _AuthRoutePlaceholder(title: 'Reset Password'),
+        builder: (context, state) => const ForgotPasswordScreen(),
       ),
       GoRoute(
         path: AppRoutes.home,
