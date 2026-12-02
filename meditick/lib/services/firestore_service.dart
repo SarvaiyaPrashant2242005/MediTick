@@ -4,6 +4,7 @@ import 'package:meditick/models/app_settings.dart';
 import 'package:meditick/models/device_registration.dart';
 import 'package:meditick/models/dose_record.dart';
 import 'package:meditick/models/medicine.dart';
+import 'package:meditick/models/user_profile.dart';
 import 'package:meditick/services/firebase_service.dart';
 
 class BatchWriteItem {
@@ -41,6 +42,9 @@ abstract class RemoteDataSource {
     DateTime? updatedAfter,
   });
   Future<Map<String, dynamic>?> fetchSettings(String userId);
+  Future<void> upsertUserProfile(UserProfile profile);
+  Future<UserProfile?> fetchUserProfile(String userId);
+  Future<void> deleteUserCloudData(String userId);
 }
 
 class FirestoreService implements RemoteDataSource {
@@ -249,5 +253,72 @@ class FirestoreService implements RemoteDataSource {
     ).get(const GetOptions(source: Source.server));
     if (!doc.exists) return null;
     return doc.data();
+  }
+
+  DocumentReference<Map<String, dynamic>> _profileDoc(String userId) {
+    _assertValidUserId(userId);
+    return _db.collection('users').doc(userId);
+  }
+
+  @override
+  Future<void> upsertUserProfile(UserProfile profile) async {
+    _assertValidUserId(profile.uid);
+    final payload = {
+      ...profile.toFirestoreMap(),
+      'serverUpdatedAt': FieldValue.serverTimestamp(),
+    };
+    await _profileDoc(profile.uid).set(payload, SetOptions(merge: true));
+  }
+
+  @override
+  Future<UserProfile?> fetchUserProfile(String userId) async {
+    final doc = await _profileDoc(userId).get();
+    if (!doc.exists || doc.data() == null) return null;
+    return UserProfile.fromFirestoreMap(doc.data()!, documentId: doc.id);
+  }
+
+  @override
+  Future<void> deleteUserCloudData(String userId) async {
+    _assertValidUserId(userId);
+    final refs = <DocumentReference<Map<String, dynamic>>>[];
+
+    for (final col in [
+      _medicinesCol(userId),
+      _doseRecordsCol(userId),
+      _devicesCol(userId),
+    ]) {
+      final snap = await col.get(const GetOptions(source: Source.server));
+      for (final doc in snap.docs) {
+        refs.add(doc.reference);
+      }
+    }
+
+    final settingsSnap = await _settingsDoc(
+      userId,
+    ).get(const GetOptions(source: Source.server));
+    if (settingsSnap.exists) {
+      refs.add(settingsSnap.reference);
+    }
+
+    final profileSnap = await _profileDoc(
+      userId,
+    ).get(const GetOptions(source: Source.server));
+    if (profileSnap.exists) {
+      refs.add(profileSnap.reference);
+    }
+
+    for (var i = 0; i < refs.length; i += AppConstants.firestoreBatchLimit) {
+      final chunk = refs.sublist(
+        i,
+        (i + AppConstants.firestoreBatchLimit > refs.length)
+            ? refs.length
+            : i + AppConstants.firestoreBatchLimit,
+      );
+      final batch = _db.batch();
+      for (final ref in chunk) {
+        batch.delete(ref);
+      }
+      await batch.commit();
+    }
   }
 }

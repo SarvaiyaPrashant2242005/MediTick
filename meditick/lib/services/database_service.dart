@@ -70,6 +70,15 @@ class DatabaseService {
     }
   }
 
+  Future<void> clearUserScopedData() async {
+    if (!_initialized) return;
+    await Future.wait([
+      medicinesBox.clear(),
+      doseRecordsBox.clear(),
+      syncQueueBox.clear(),
+    ]);
+  }
+
   Future<void> close() async {
     if (!_initialized) return;
     await _hive.close();

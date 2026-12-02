@@ -10,6 +10,7 @@ import 'package:meditick/models/device_registration.dart';
 import 'package:meditick/models/dose_record.dart';
 import 'package:meditick/models/medicine.dart';
 import 'package:meditick/models/sync_status.dart';
+import 'package:meditick/models/user_profile.dart';
 import 'package:meditick/repositories/dose_repository.dart';
 import 'package:meditick/repositories/medicine_repository.dart';
 import 'package:meditick/repositories/settings_repository.dart';
@@ -25,6 +26,7 @@ class InMemoryRemoteDataSource implements RemoteDataSource {
   final Map<String, Map<String, DoseRecord>> dosesByUser = {};
   final Map<String, Map<String, dynamic>> settingsByUser = {};
   final Map<String, Map<String, DeviceRegistration>> devicesByUser = {};
+  final Map<String, UserProfile> profilesByUser = {};
 
   bool reachable = true;
   bool throwOnWrite = false;
@@ -104,6 +106,25 @@ class InMemoryRemoteDataSource implements RemoteDataSource {
   Future<Map<String, dynamic>?> fetchSettings(String userId) async {
     return settingsByUser[userId];
   }
+
+  @override
+  Future<void> upsertUserProfile(UserProfile profile) async {
+    profilesByUser[profile.uid] = profile;
+  }
+
+  @override
+  Future<UserProfile?> fetchUserProfile(String userId) async {
+    return profilesByUser[userId];
+  }
+
+  @override
+  Future<void> deleteUserCloudData(String userId) async {
+    medicinesByUser.remove(userId);
+    dosesByUser.remove(userId);
+    settingsByUser.remove(userId);
+    devicesByUser.remove(userId);
+    profilesByUser.remove(userId);
+  }
 }
 
 class FakeAuthService implements AuthService {
@@ -125,12 +146,43 @@ class FakeAuthService implements AuthService {
   Stream<AuthUserInfo?> authStateChanges() => Stream.value(currentUser);
 
   @override
+  Stream<AuthUserInfo?> userChanges() => Stream.value(currentUser);
+
+  @override
   Future<AuthUserInfo?> ensureSignedInAnonymously() async => currentUser;
+
+  @override
+  Future<AuthUserInfo> signInAsGuest() async => currentUser!;
+
+  @override
+  Future<AuthUserInfo> registerWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async => AuthUserInfo(
+    uid: uid ?? 'new_uid',
+    isAnonymous: false,
+    email: email,
+    displayName: fullName,
+  );
+
+  @override
+  Future<AuthUserInfo> linkAnonymousWithEmail({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async => AuthUserInfo(
+    uid: uid ?? 'linked_uid',
+    isAnonymous: false,
+    email: email,
+    displayName: fullName,
+  );
 
   @override
   Future<AuthUserInfo?> linkOrCreateEmailAccount({
     required String email,
     required String password,
+    String fullName = 'MediTick User',
   }) async => currentUser;
 
   @override
@@ -138,6 +190,23 @@ class FakeAuthService implements AuthService {
     required String email,
     required String password,
   }) async => currentUser;
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {}
+
+  @override
+  Future<AuthUserInfo?> updateProfile({
+    String? fullName,
+    String? photoUrl,
+  }) async => currentUser;
+
+  @override
+  Future<void> reauthenticateWithPassword(String password) async {}
+
+  @override
+  Future<void> deleteCurrentAuthUser() async {
+    uid = null;
+  }
 
   @override
   Future<void> signOut() async {
@@ -244,7 +313,10 @@ void main() {
       expect(createResult.pushedCount, 1);
       expect(syncRepo.pendingCount, 0);
       expect(medRepo.getById(med.id)!.syncStatus, SyncStatus.synced);
-      expect(remote.medicinesByUser['user_test_1']?[med.id]?.name, 'Lisinopril');
+      expect(
+        remote.medicinesByUser['user_test_1']?[med.id]?.name,
+        'Lisinopril',
+      );
 
       // Offline edit -> restore internet -> remote updated
       connectivity.setStatus(ConnectionStatus.offline);
@@ -329,41 +401,38 @@ void main() {
     },
   );
 
-  test(
-    'resolves concurrent edits with explicit LWW using updatedAt',
-    () async {
-      final t0 = DateTime.utc(2026, 12, 2, 10, 0);
-      final med = await medRepo.addMedicine(
-        name: 'Amoxicillin',
-        dosage: '250',
-        unit: 'mg',
-        startDate: DateTime(2026, 12, 2),
-        now: t0,
-      );
-      await syncService.syncNow(now: t0);
+  test('resolves concurrent edits with explicit LWW using updatedAt', () async {
+    final t0 = DateTime.utc(2026, 12, 2, 10, 0);
+    final med = await medRepo.addMedicine(
+      name: 'Amoxicillin',
+      dosage: '250',
+      unit: 'mg',
+      startDate: DateTime(2026, 12, 2),
+      now: t0,
+    );
+    await syncService.syncNow(now: t0);
 
-      // Local offline edit at t0 + 5m
-      await medRepo.updateMedicine(
-        medRepo.getById(med.id)!.copyWith(dosage: '500'),
-        now: t0.add(const Duration(minutes: 5)),
-      );
+    // Local offline edit at t0 + 5m
+    await medRepo.updateMedicine(
+      medRepo.getById(med.id)!.copyWith(dosage: '500'),
+      now: t0.add(const Duration(minutes: 5)),
+    );
 
-      // Newer remote edit at t0 + 10m -> remote wins LWW!
-      remote.medicinesByUser['user_test_1']![med.id] = med.copyWith(
-        dosage: '875',
-        updatedAt: t0.add(const Duration(minutes: 10)),
-        syncStatus: SyncStatus.synced,
-      );
+    // Newer remote edit at t0 + 10m -> remote wins LWW!
+    remote.medicinesByUser['user_test_1']![med.id] = med.copyWith(
+      dosage: '875',
+      updatedAt: t0.add(const Duration(minutes: 10)),
+      syncStatus: SyncStatus.synced,
+    );
 
-      final res = await syncService.syncNow(
-        now: t0.add(const Duration(minutes: 11)),
-      );
-      expect(res.isSuccess, isTrue);
-      expect(medRepo.getById(med.id)!.dosage, '875');
-      expect(medRepo.getById(med.id)!.syncStatus, SyncStatus.synced);
-      expect(syncRepo.pendingCount, 0);
-    },
-  );
+    final res = await syncService.syncNow(
+      now: t0.add(const Duration(minutes: 11)),
+    );
+    expect(res.isSuccess, isTrue);
+    expect(medRepo.getById(med.id)!.dosage, '875');
+    expect(medRepo.getById(med.id)!.syncStatus, SyncStatus.synced);
+    expect(syncRepo.pendingCount, 0);
+  });
 
   test(
     'Scenario 10: app restart with pending operations resumes synchronization',
@@ -408,7 +477,10 @@ void main() {
       final result = await restartedSync.syncNow();
       expect(result.isSuccess, isTrue);
       expect(result.pushedCount, 1);
-      expect(remote.medicinesByUser['user_test_1']?[med.id]?.name, 'Omeprazole');
+      expect(
+        remote.medicinesByUser['user_test_1']?[med.id]?.name,
+        'Omeprazole',
+      );
 
       await restartedSync.dispose();
       await restartedDb.close();

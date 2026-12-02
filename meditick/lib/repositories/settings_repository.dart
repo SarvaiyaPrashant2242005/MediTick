@@ -120,6 +120,14 @@ class SettingsRepository {
     await _db.settingsBox.put(HiveBoxes.settingsKey, merged);
   }
 
+  Future<void> clearSyncState() async {
+    final current = getSettings();
+    await _db.settingsBox.put(
+      HiveBoxes.settingsKey,
+      current.copyWith(clearLastSyncTime: true, syncStatus: SyncStatus.synced),
+    );
+  }
+
   bool get isOnboardingCompleted =>
       (_db.appMetaBox.get(HiveBoxes.onboardingCompletedKey) as bool?) ?? false;
 
