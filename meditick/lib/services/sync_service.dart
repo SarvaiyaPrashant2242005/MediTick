@@ -224,6 +224,26 @@ class SyncService {
         );
       }
 
+      // Verify remote reachability if there is no local error yet; catches
+      // captive portals / unreachable Firestore even when Wi-Fi is connected.
+      final reachable = await _remote.checkReachability(userId);
+      if (!reachable) {
+        const msg = 'Firestore unreachable; pending changes preserved offline.';
+        _emit(
+          _state.copyWith(
+            isSyncing: false,
+            pendingSyncCount: _syncRepo.pendingCount,
+            syncError: msg,
+          ),
+        );
+        return const SyncResult(
+          pushedCount: 0,
+          pulledCount: 0,
+          failedCount: 0,
+          error: msg,
+        );
+      }
+
       if (forceRetryFailed) {
         await _syncRepo.resetFailedRetries(now: timestamp);
       }

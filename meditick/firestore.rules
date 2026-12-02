@@ -16,7 +16,8 @@ service cloud.firestore {
     }
 
     function isValidMedicine(data, docId) {
-      return data.keys().hasAll([
+      return data.keys().size() <= 25
+        && data.keys().hasAll([
           'id',
           'name',
           'dosage',
@@ -34,6 +35,7 @@ service cloud.firestore {
         && data.dosage.size() <= 100
         && data.frequency in ['daily', 'specificDays', 'everyXDays', 'asNeeded']
         && data.scheduleTimes is list
+        && data.scheduleTimes.size() <= 24
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && isValidTimestampOrNull(data.get('deletedAt', null))
@@ -42,7 +44,8 @@ service cloud.firestore {
     }
 
     function isValidDoseRecord(data, docId) {
-      return data.keys().hasAll([
+      return data.keys().size() <= 20
+        && data.keys().hasAll([
           'id',
           'medicineId',
           'medicineName',
@@ -56,8 +59,12 @@ service cloud.firestore {
         && data.id == docId
         && data.medicineId is string
         && data.medicineId.size() > 0
+        && data.medicineId.size() <= 128
         && data.medicineName is string
+        && data.medicineName.size() > 0
+        && data.medicineName.size() <= 150
         && data.dosage is string
+        && data.dosage.size() <= 100
         && data.scheduledTime is timestamp
         && isValidTimestampOrNull(data.get('takenTime', null))
         && data.status in ['scheduled', 'taken', 'skipped', 'missed']
@@ -69,7 +76,8 @@ service cloud.firestore {
     }
 
     function isValidPreferences(data) {
-      return data.keys().hasAll([
+      return data.keys().size() <= 15
+        && data.keys().hasAll([
           'id',
           'localRemindersEnabled',
           'fcmEnabled',
@@ -93,7 +101,8 @@ service cloud.firestore {
     }
 
     function isValidDevice(data, deviceId) {
-      return data.keys().hasAll([
+      return data.keys().size() <= 12
+        && data.keys().hasAll([
           'id',
           'fcmEnabled',
           'updatedAt',
@@ -101,34 +110,46 @@ service cloud.firestore {
         ])
         && data.id == deviceId
         && data.fcmEnabled is bool
-        && (data.get('fcmToken', null) == null || data.fcmToken is string)
+        && (data.get('platform', null) == null
+            || (data.platform is string && data.platform.size() <= 32))
+        && (data.get('fcmToken', null) == null
+            || (data.fcmToken is string && data.fcmToken.size() <= 512))
         && data.updatedAt is timestamp
         && data.schemaVersion is int
         && data.schemaVersion >= 1;
     }
 
     match /users/{userId} {
-      // User root document is not used directly; only subcollections below.
+      // User root document is not used directly; only user-scoped subcollections below.
       allow read, write: if false;
 
       match /medicines/{medicineId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow create: if isOwner(userId)
           && isValidMedicine(request.resource.data, medicineId);
+        allow update: if isOwner(userId)
+          && isValidMedicine(request.resource.data, medicineId)
+          && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isOwner(userId);
       }
 
       match /doseRecords/{doseRecordId} {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow create: if isOwner(userId)
           && isValidDoseRecord(request.resource.data, doseRecordId);
+        allow update: if isOwner(userId)
+          && isValidDoseRecord(request.resource.data, doseRecordId)
+          && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isOwner(userId);
       }
 
       match /settings/preferences {
         allow read: if isOwner(userId);
-        allow create, update: if isOwner(userId)
+        allow create: if isOwner(userId)
           && isValidPreferences(request.resource.data);
+        allow update: if isOwner(userId)
+          && isValidPreferences(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isOwner(userId);
       }
 
