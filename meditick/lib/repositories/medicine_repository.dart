@@ -31,11 +31,20 @@ class MedicineRepository {
     return medicine;
   }
 
-  Stream<List<Medicine>> watchMedicines({bool includeDeleted = false}) async* {
-    yield getAllMedicines(includeDeleted: includeDeleted);
-    await for (final _ in _db.medicinesBox.watch()) {
-      yield getAllMedicines(includeDeleted: includeDeleted);
-    }
+  Stream<List<Medicine>> watchMedicines({bool includeDeleted = false}) {
+    return Stream<List<Medicine>>.multi((controller) {
+      controller.add(getAllMedicines(includeDeleted: includeDeleted));
+      final sub = _db.medicinesBox.watch().listen(
+        (_) {
+          if (!controller.isClosed) {
+            controller.add(getAllMedicines(includeDeleted: includeDeleted));
+          }
+        },
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = sub.cancel;
+    });
   }
 
   Future<Medicine> addMedicine({

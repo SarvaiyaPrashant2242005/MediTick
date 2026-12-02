@@ -49,11 +49,20 @@ class DoseRepository {
     return list;
   }
 
-  Stream<List<DoseRecord>> watchDoses({bool includeDeleted = false}) async* {
-    yield getAllDoses(includeDeleted: includeDeleted);
-    await for (final _ in _db.doseRecordsBox.watch()) {
-      yield getAllDoses(includeDeleted: includeDeleted);
-    }
+  Stream<List<DoseRecord>> watchDoses({bool includeDeleted = false}) {
+    return Stream<List<DoseRecord>>.multi((controller) {
+      controller.add(getAllDoses(includeDeleted: includeDeleted));
+      final sub = _db.doseRecordsBox.watch().listen(
+        (_) {
+          if (!controller.isClosed) {
+            controller.add(getAllDoses(includeDeleted: includeDeleted));
+          }
+        },
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = sub.cancel;
+    });
   }
 
   /// Ensures scheduled DoseRecords exist for active medicines in [fromLocal, toLocal]

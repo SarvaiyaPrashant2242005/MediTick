@@ -1,5 +1,6 @@
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:meditick/core/constants/hive_boxes.dart';
+import 'package:meditick/core/utils/id_generator.dart';
 import 'package:meditick/models/app_settings.dart';
 import 'package:meditick/models/dose_record.dart';
 import 'package:meditick/models/medicine.dart';
@@ -41,6 +42,13 @@ class DatabaseService {
       _hive.openBox<SyncOperation>(HiveBoxes.syncQueue),
       _hive.openBox<dynamic>(HiveBoxes.notificationMeta),
     ]);
+
+    if (!settingsBox.containsKey(HiveBoxes.settingsKey)) {
+      await settingsBox.put(
+        HiveBoxes.settingsKey,
+        AppSettings.initial(deviceId: IdGenerator.newId()),
+      );
+    }
 
     _initialized = true;
   }

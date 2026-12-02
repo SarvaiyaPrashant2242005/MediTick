@@ -21,11 +21,20 @@ class SettingsRepository {
     return initial;
   }
 
-  Stream<AppSettings> watchSettings() async* {
-    yield getSettings();
-    await for (final _ in _db.settingsBox.watch(key: HiveBoxes.settingsKey)) {
-      yield getSettings();
-    }
+  Stream<AppSettings> watchSettings() {
+    return Stream<AppSettings>.multi((controller) {
+      controller.add(getSettings());
+      final sub = _db.settingsBox
+          .watch(key: HiveBoxes.settingsKey)
+          .listen(
+            (_) {
+              if (!controller.isClosed) controller.add(getSettings());
+            },
+            onError: controller.addError,
+            onDone: controller.close,
+          );
+      controller.onCancel = sub.cancel;
+    });
   }
 
   Future<AppSettings> updatePreferences({

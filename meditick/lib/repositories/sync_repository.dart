@@ -33,11 +33,18 @@ class SyncRepository {
       .where((op) => op.retryCount >= AppConstants.maxSyncRetries)
       .length;
 
-  Stream<int> watchPendingCount() async* {
-    yield pendingCount;
-    await for (final _ in _db.syncQueueBox.watch()) {
-      yield pendingCount;
-    }
+  Stream<int> watchPendingCount() {
+    return Stream<int>.multi((controller) {
+      controller.add(pendingCount);
+      final sub = _db.syncQueueBox.watch().listen(
+        (_) {
+          if (!controller.isClosed) controller.add(pendingCount);
+        },
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = sub.cancel;
+    });
   }
 
   Future<SyncOperation> enqueue({
