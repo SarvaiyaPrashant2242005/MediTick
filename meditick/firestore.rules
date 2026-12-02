@@ -11,8 +11,49 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAnonymousToken() {
+      return isSignedIn()
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
     function isValidTimestampOrNull(value) {
       return value == null || value is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasOnly([
+          'uid',
+          'fullName',
+          'email',
+          'photoUrl',
+          'isAnonymous',
+          'createdAt',
+          'updatedAt',
+          'serverUpdatedAt',
+          'schemaVersion'
+        ])
+        && data.keys().hasAll([
+          'uid',
+          'fullName',
+          'isAnonymous',
+          'createdAt',
+          'updatedAt',
+          'schemaVersion'
+        ])
+        && data.uid == userId
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && (data.get('email', null) == null
+            || (data.email is string && data.email.size() <= 254))
+        && (data.get('photoUrl', null) == null
+            || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.isAnonymous is bool
+        && (isAnonymousToken() ? data.isAnonymous == true : data.isAnonymous == false)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1;
     }
 
     function isValidMedicine(data, docId) {
@@ -120,8 +161,14 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // User root document is not used directly; only user-scoped subcollections below.
-      allow read, write: if false;
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(userId);
 
       match /medicines/{medicineId} {
         allow read: if isOwner(userId);

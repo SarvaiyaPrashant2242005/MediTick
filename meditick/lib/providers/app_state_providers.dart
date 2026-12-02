@@ -264,9 +264,7 @@ class MediTickActionsController {
   }
 
   Future<void> deleteMedicine(String medicineId) async {
-    await _ref
-        .read(medicineRepositoryProvider)
-        .softDeleteMedicine(medicineId);
+    await _ref.read(medicineRepositoryProvider).softDeleteMedicine(medicineId);
     await _ref
         .read(doseRepositoryProvider)
         .softDeleteFutureScheduledForMedicine(medicineId);
@@ -329,31 +327,6 @@ class MediTickActionsController {
     return _ref
         .read(syncServiceProvider)
         .syncNow(forceRetryFailed: forceRetryFailed);
-  }
-
-  Future<void> linkOrCreateEmailAccount(String email, String password) async {
-    await _ref
-        .read(authServiceProvider)
-        .linkOrCreateEmailAccount(email: email, password: password);
-    await _ref
-        .read(firebaseMessagingServiceProvider)
-        .registerDeviceIfAuthenticated();
-    _triggerNonBlockingSync();
-  }
-
-  Future<void> signInWithEmail(String email, String password) async {
-    await _ref
-        .read(authServiceProvider)
-        .signInWithEmail(email: email, password: password);
-    await _ref
-        .read(firebaseMessagingServiceProvider)
-        .registerDeviceIfAuthenticated();
-    _triggerNonBlockingSync();
-  }
-
-  Future<void> signOut() async {
-    await _ref.read(firebaseMessagingServiceProvider).cleanupToken();
-    await _ref.read(authServiceProvider).signOut();
   }
 
   void _triggerNonBlockingSync() {
