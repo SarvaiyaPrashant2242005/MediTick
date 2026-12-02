@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#15803d">
+<title>MediTick – Your Personal Medicine Reminder</title>
+<meta name="description" content="Never miss your medicine again. Manage medication schedules, get timely reminders and track your daily medication routine with MediTick.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#15803d;--dark:#0f3d22;--green:#22c55e;--light:#dcfce7;--bg:#f6faf6;--text:#14261b;--muted:#5d7066;--border:#e0ebe3;--r:22px}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.container{width:min(1160px,90%);margin:auto}
+h1,h2,h3,.logo{font-family:'Plus Jakarta Sans',sans-serif}
+#progressbar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--green),var(--primary));z-index:99}
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none}
+
+/* nav */
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(246,250,246,.72);border-bottom:1px solid transparent;transition:.3s}
+header.scrolled{border-color:var(--border)}
+nav{height:76px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:800}
+.logo-icon{width:42px;height:42px;display:grid;place-items:center;background:linear-gradient(145deg,#22a954,var(--primary));color:#fff;border-radius:13px;box-shadow:0 6px 14px rgba(21,128,61,.35),inset 0 -3px 0 rgba(0,0,0,.15);transition:transform .6s}
+.logo:hover .logo-icon{transform:rotateY(360deg)}
+.nav-links{display:flex;gap:34px;color:#4b5f54;font-size:14px;font-weight:600}
+.nav-links a{position:relative;padding:4px 0}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:-2px;height:2px;width:0;background:var(--primary);transition:.3s}
+.nav-links a:hover::after{width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 26px;border-radius:14px;font-weight:700;font-size:14px;cursor:pointer;border:0;font-family:inherit;transition:transform .2s,box-shadow .3s,background .3s;will-change:transform}
+.btn-primary{background:linear-gradient(145deg,#1b9a4b,var(--primary));color:#fff;box-shadow:0 10px 24px rgba(21,128,61,.3),inset 0 -3px 0 rgba(0,0,0,.14)}
+.btn-primary:hover{box-shadow:0 16px 34px rgba(21,128,61,.4)}
+.btn-outline{border:1px solid var(--border);background:#fff}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+
+/* hero */
+.hero{padding:70px 0 100px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:50px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--light);color:var(--dark);border-radius:50px;padding:9px 16px;font-size:13px;font-weight:700;margin-bottom:24px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}100%{box-shadow:0 0 0 12px rgba(34,197,94,0)}}
+.hero h1{font-size:clamp(42px,5.4vw,68px);line-height:1.08;letter-spacing:-2.5px;margin-bottom:24px}
+.hero h1 .w{display:inline-block;opacity:0;transform:translateY(40px) rotateX(-70deg);transform-origin:bottom;animation:wordIn .8s cubic-bezier(.2,.8,.2,1) forwards}
+.hero h1 .g{background:linear-gradient(100deg,var(--primary),var(--green),var(--primary));background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wordIn .8s forwards,shine 5s linear infinite}
+@keyframes wordIn{to{opacity:1;transform:none}}
+@keyframes shine{to{background-position:200%}}
+.hero-description{color:var(--muted);font-size:17px;line-height:1.85;max-width:500px;margin-bottom:32px}
+.hero-buttons{display:flex;flex-wrap:wrap;gap:13px}
+.hero-note{margin-top:22px;color:var(--muted);font-size:13px}
+
+.stage{touch-action:pan-y;perspective:1400px;min-height:560px;display:flex;align-items:center;justify-content:center;position:relative}
+.scene{position:relative;width:300px;height:520px;transform-style:preserve-3d;transition:transform .15s ease-out;animation:floaty 6s ease-in-out infinite}
+@keyframes floaty{50%{translate:0 -14px}}
+.glow{position:absolute;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.35),transparent 68%);filter:blur(10px);transform:translateZ(-80px)}
+.phone{position:absolute;inset:0;margin:auto;width:250px;height:480px;background:linear-gradient(145deg,#2a3d31,#101a14);padding:9px;border-radius:38px;box-shadow:0 40px 70px rgba(15,61,34,.3),inset 0 0 0 2px #3c5245;transform:translateZ(10px)}
+.phone::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.22),transparent 40%);pointer-events:none;z-index:5}
+.screen{height:100%;background:#fff;border-radius:30px;padding:26px 15px 15px;overflow:hidden;position:relative}
+.notch{width:70px;height:14px;background:#101a14;border-radius:20px;margin:-14px auto 16px}
+.ph-title{font-weight:800;font-size:17px;font-family:'Plus Jakarta Sans'}
+.ph-sub{color:var(--muted);font-size:10px;margin-top:3px}
+.ring-card{display:flex;align-items:center;gap:14px;background:#effaf1;border-radius:16px;padding:12px;margin-top:14px}
+.ring{width:66px;height:66px;position:relative;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8;stroke-linecap:round}
+.ring .bg{stroke:#d3e8d8}.ring .fg{stroke:var(--primary);stroke-dasharray:176;stroke-dashoffset:176;transition:stroke-dashoffset 1s cubic-bezier(.3,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-family:'Plus Jakarta Sans'}
+.ring-card small{font-size:10px;color:var(--muted);line-height:1.5;display:block}
+.ring-card strong{font-size:12px}
+.ph-h{font-size:12px;font-weight:800;margin:14px 0 2px}
+.med{display:flex;align-items:center;gap:10px;padding:9px 6px;border:0;background:none;width:100%;text-align:left;border-bottom:1px solid #edf1ed;cursor:pointer;font-family:inherit;border-radius:10px;transition:background .2s}
+.med:hover{background:#f3faf4}
+.med .ic{width:32px;height:32px;border-radius:10px;background:var(--light);display:grid;place-items:center;font-size:15px}
+.med strong{font-size:11px;display:block}.med small{font-size:9px;color:var(--muted)}
+.med .st{margin-left:auto;font-size:9px;font-weight:800;color:#8a6d00;background:#fff4c9;padding:4px 8px;border-radius:20px;transition:.3s}
+.med.done .st{color:var(--dark);background:var(--light)}
+.med.done strong{text-decoration:line-through;opacity:.55}
+.toast{position:absolute;left:10px;right:10px;top:34px;background:#14261b;color:#fff;border-radius:14px;padding:10px 12px;font-size:10px;line-height:1.4;transform:translateY(-90px);transition:transform .6s cubic-bezier(.3,1.4,.4,1);z-index:4;display:flex;gap:8px;align-items:center}
+.toast.show{transform:none}
+.hint{position:absolute;bottom:-34px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted)}
+
+.pill{position:absolute;width:70px;height:28px;border-radius:30px;background:linear-gradient(90deg,var(--primary) 50%,#fff 50%);box-shadow:0 14px 24px rgba(15,61,34,.25),inset 0 -5px 8px rgba(0,0,0,.18),inset 0 4px 6px rgba(255,255,255,.5);animation:spin var(--d,9s) linear infinite}
+.pill.b{background:linear-gradient(90deg,#f59e0b 50%,#fff 50%)}
+.tab{position:absolute;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9efe0);box-shadow:0 12px 20px rgba(15,61,34,.22),inset 0 -4px 6px rgba(0,0,0,.1);animation:bob var(--d,6s) ease-in-out infinite}
+.tab::after{content:"";position:absolute;left:8px;right:8px;top:50%;height:2px;background:#b5cfbc;border-radius:2px}
+@keyframes spin{from{transform:rotateX(0) rotateY(0) rotateZ(20deg)}to{transform:rotateX(360deg) rotateY(360deg) rotateZ(20deg)}}
+@keyframes bob{50%{transform:translateY(-22px) rotate(25deg)}}
+
+/* sections */
+.section{padding:95px 0}
+.white{background:#fff}
+.sh{text-align:center;max-width:640px;margin:0 auto 55px}
+.sh span{color:var(--primary);font-size:13px;font-weight:700}
+.sh h2{font-size:clamp(30px,4vw,44px);letter-spacing:-1.5px;margin:12px 0}
+.sh p{color:var(--muted);line-height:1.8}
+.reveal{opacity:0;transform:translateY(34px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:var(--i,0s)}
+.reveal.in{opacity:1;transform:none}
+
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;perspective:1200px}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:30px;position:relative;overflow:hidden;transform-style:preserve-3d;transition:transform .2s ease-out,box-shadow .3s}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(34,197,94,.16),transparent 60%);opacity:0;transition:.3s}
+.card:hover::before{opacity:1}
+.card:hover{box-shadow:0 26px 44px rgba(15,50,25,.12)}
+.fi{width:54px;height:54px;display:grid;place-items:center;background:var(--light);border-radius:16px;font-size:25px;margin-bottom:22px;transform:translateZ(40px);box-shadow:0 10px 16px rgba(21,128,61,.18)}
+.card h3{font-size:18px;margin-bottom:10px;transform:translateZ(24px)}
+.card p{color:var(--muted);font-size:14px;line-height:1.8}
+
+/* analytics */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.split h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-1.2px;margin-bottom:16px}
+.split p{color:var(--muted);line-height:1.85;margin-bottom:22px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tabs button{border:1px solid var(--border);background:#fff;padding:9px 18px;border-radius:30px;font:600 13px 'DM Sans';cursor:pointer;transition:.25s}
+.tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.chart{background:#fff;border:1px solid var(--border);border-radius:26px;padding:28px;box-shadow:0 30px 50px rgba(15,50,25,.08);transform:perspective(1000px) rotateY(-8deg) rotateX(4deg);transition:transform .5s}
+.chart:hover{transform:perspective(1000px) rotateY(0) rotateX(0)}
+.chart-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px}
+.chart-top b{font:800 34px 'Plus Jakarta Sans'}
+.chart-top small{color:var(--muted);font-size:12px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:170px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;height:100%;font-size:11px;color:var(--muted)}
+.bar i{width:100%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--green),var(--primary));height:0;transition:height 1s cubic-bezier(.2,.8,.2,1);box-shadow:6px 0 0 rgba(15,61,34,.18)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:35px;position:relative}
+.steps::before{content:"";position:absolute;top:34px;left:16%;right:16%;border-top:2px dashed #b6d8c0}
+.step{text-align:center;position:relative}
+.sn{width:68px;height:68px;margin:0 auto 20px;display:grid;place-items:center;border-radius:20px;background:#fff;border:2px solid var(--light);color:var(--primary);font:800 22px 'Plus Jakarta Sans';box-shadow:0 12px 22px rgba(21,128,61,.14);transition:transform .5s}
+.step:hover .sn{transform:rotateY(180deg) scale(1.08);background:var(--primary);color:#fff}
+.step h3{margin-bottom:8px}.step p{color:var(--muted);line-height:1.7;font-size:14px}
+
+/* cta */
+.cta{background:radial-gradient(circle at 20% 0%,#1d6b3d,var(--dark) 60%);border-radius:30px;padding:80px 25px;text-align:center;color:#fff;position:relative;overflow:hidden}
+.cta::before,.cta::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.12)}
+.cta::before{width:420px;height:420px;top:-200px;right:-100px}
+.cta::after{width:300px;height:300px;bottom:-150px;left:-60px}
+.cta h2{font-size:clamp(30px,4vw,46px);margin-bottom:14px;letter-spacing:-1px}
+.cta p{color:#cfe8d6;margin-bottom:28px;line-height:1.8}
+.cta .btn{background:#fff;color:var(--dark);box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.disclaimer{text-align:center;max-width:760px;margin:42px auto 0;color:var(--muted);font-size:12px;line-height:1.8}
+footer{padding:35px 0;border-top:1px solid var(--border);margin-top:70px}
+.fi2{display:flex;justify-content:space-between;gap:20px;align-items:center}
+.fc{color:var(--muted);font-size:12px}
+.fl{display:flex;gap:22px;font-size:13px;color:var(--muted)}
+.fl a:hover{color:var(--primary)}
+
+/* burger */
+.burger{display:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:#fff;cursor:pointer;place-items:center;flex:none}
+.burger span,.burger span::before,.burger span::after{display:block;width:18px;height:2px;background:var(--text);border-radius:2px;position:relative;transition:.3s}
+.burger span::before,.burger span::after{content:"";position:absolute;left:0}
+.burger span::before{top:-6px}.burger span::after{top:6px}
+.burger[aria-expanded=true] span{background:transparent}
+.burger[aria-expanded=true] span::before{top:0;transform:rotate(45deg)}
+.burger[aria-expanded=true] span::after{top:0;transform:rotate(-45deg)}
+.nav-right{display:flex;align-items:center;gap:10px}
+body.lock{overflow:hidden}
+img,svg,canvas{max-width:100%}
+.hero-content,.split>*,.card{min-width:0}
+.hero h1,.sh h2,.split h2,.cta h2{overflow-wrap:break-word}
+header,footer,.cta{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+
+@media(max-width:1100px){
+.container{width:min(1160px,92%)}
+.hero{gap:30px}.split{gap:40px}.nav-links{gap:24px}}
+@media(max-width:850px){
+nav{height:68px}
+.burger{display:grid}
+.nav-links{position:fixed;top:68px;left:0;right:0;flex-direction:column;gap:0;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);padding:10px 5% 22px;border-bottom:1px solid var(--border);box-shadow:0 24px 40px rgba(15,50,25,.1);transform:translateY(-12px);opacity:0;visibility:hidden;transition:.3s}
+.nav-links.open{transform:none;opacity:1;visibility:visible}
+.nav-links a{padding:16px 4px;font-size:16px;border-bottom:1px solid var(--border)}
+.nav-links a::after{display:none}
+.hero{grid-template-columns:1fr;padding:44px 0 70px;gap:20px}
+.hero-content{text-align:center}.hero-description{margin:0 auto 30px}.hero-buttons{justify-content:center}
+.stage{min-height:580px}
+.features{grid-template-columns:repeat(2,1fr)}
+.split{grid-template-columns:1fr;text-align:center}.split .tabs{justify-content:center}
+.chart{transform:none;max-width:560px;margin:0 auto;width:100%;text-align:left}
+.section{padding:75px 0}.sh{margin-bottom:42px}
+.steps{gap:22px}.steps::before{display:none}}
+@media(max-width:600px){
+.nav-dl{padding:11px 14px;font-size:13px}
+.hero h1{letter-spacing:-1.5px}
+.hero-buttons .btn{width:100%}
+.hero-description{font-size:16px}
+.stage{min-height:560px}
+.scene{scale:.92}
+.far{display:none}
+.features{grid-template-columns:1fr;gap:16px}
+.steps{grid-template-columns:1fr}
+.step{display:grid;grid-template-columns:56px 1fr;column-gap:16px;text-align:left;align-items:start}
+.step .sn{width:56px;height:56px;margin:0;grid-row:span 2;font-size:19px}
+.section{padding:60px 0}
+.card{padding:24px}
+.chart{padding:20px;border-radius:20px}.chart-top b{font-size:28px}.bars{height:150px;gap:6px}
+.cta{padding:56px 20px;border-radius:24px}.cta .btn{width:100%}
+.fi2{flex-direction:column;text-align:center}.fl{flex-wrap:wrap;justify-content:center}
+footer{margin-top:40px}}
+@media(max-width:380px){
+.logo{font-size:19px}.logo-icon{width:36px;height:36px}
+.nav-dl{padding:10px 11px;font-size:12px}
+.scene{scale:.8}.stage{min-height:500px}
+.hero h1{font-size:36px}}
+@media(max-height:480px) and (orientation:landscape){.hero{padding:30px 0}.stage{min-height:540px}}
+@media(hover:none){.card:hover{box-shadow:none}.btn-primary:hover{box-shadow:0 10px 24px rgba(21,128,61,.3)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.hero h1 .w,.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="progressbar"></div>
+<canvas id="bg"></canvas>
+
+<header id="hd"><div class="container"><nav>
+  <a href="#" class="logo"><span class="logo-icon">✚</span>MediTick</a>
+  <div class="nav-links" id="menu"><a href="#features">Features</a><a href="#insights">Insights</a><a href="#how-it-works">How it works</a><a href="#about">About</a></div>
+  <div class="nav-right">
+    <a href="./downloads/meditick.apk" class="btn btn-primary mag nav-dl" download>↓ Download</a>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span></button>
+  </div>
+</nav></div></header>
+
+<main>
+<section class="container hero">
+  <div class="hero-content">
+    <div class="eyebrow"><i></i>Your personal medicine companion</div>
+    <h1 id="h1">Take control of your <span class="g">medication routine.</span></h1>
+    <p class="hero-description">Never lose track of your medicine schedule. Organize your medications, get timely reminders and stay consistent every day with MediTick.</p>
+    <div class="hero-buttons">
+      <a href="./downloads/meditick.apk" class="btn btn-primary mag" download>⬇ Download for Android</a>
+      <a href="#features" class="btn btn-outline mag">Explore features</a>
+    </div>
+    <p class="hero-note">Android app · Offline-first · Simple to use</p>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="scene" id="scene">
+      <div class="glow"></div>
+      <div class="pill far" style="left:-60px;top:70px;--d:9s;transform:translateZ(90px)"></div>
+      <div class="pill b far" style="right:-70px;top:250px;--d:11s;transform:translateZ(120px)"></div>
+      <div class="pill" style="left:-40px;bottom:50px;--d:13s;transform:translateZ(60px) scale(.7)"></div>
+      <div class="tab" style="right:-40px;top:40px;--d:6s"></div>
+      <div class="tab far" style="left:-70px;top:300px;--d:7.5s;transform:scale(.7)"></div>
+      <div class="phone"><div class="screen">
+        <div class="toast" id="toast"><span>🔔</span><span><b>Medicine Two</b> · 5 ml<br>Time for your 02:00 PM dose</span></div>
+        <div class="notch"></div>
+        <div class="ph-title">Good morning 👋</div>
+        <div class="ph-sub">Here's your medication overview.</div>
+        <div class="ring-card">
+          <div class="ring"><svg width="66" height="66" viewBox="0 0 66 66"><circle class="bg" cx="33" cy="33" r="28"/><circle class="fg" id="fg" cx="33" cy="33" r="28"/></svg><b id="pct">0%</b></div>
+          <div><strong>Daily progress</strong><small id="cnt">0 of 3 doses taken</small></div>
+        </div>
+        <div class="ph-h">Today's medicines</div>
+        <button class="med" data-n="Medicine One"><span class="ic">💊</span><span><strong>Medicine One</strong><small>1 tablet · 08:00 AM</small></span><span class="st">Tap to take</span></button>
+        <button class="med" data-n="Medicine Two"><span class="ic">🧴</span><span><strong>Medicine Two</strong><small>5 ml · 02:00 PM</small></span><span class="st">Tap to take</span></button>
+        <button class="med" data-n="Medicine Three"><span class="ic">💊</span><span><strong>Medicine Three</strong><small>1 tablet · 08:00 PM</small></span><span class="st">Tap to take</span></button>
+      </div></div>
+      <div class="hint" id="hint">Try it: tap a medicine, move your mouse to tilt</div>
+    </div>
+  </div>
+</section>
+
+<section class="section white" id="features"><div class="container">
+  <div class="sh reveal"><span>Powerful features</span><h2>Everything you need. Nothing you don't.</h2><p>Simple tools to organize your medication schedule and make daily tracking easier.</p></div>
+  <div class="features">
+    <article class="card tilt reveal" style="--i:0s"><div class="fi">⏰</div><h3>Smart medicine reminders</h3><p>Set custom medicine schedules and receive local notifications at your selected times.</p></article>
+    <article class="card tilt reveal" style="--i:.08s"><div class="fi">💊</div><h3>Medicine management</h3><p>Organize your medicines, dosage information, instructions and treatment schedules.</p></article>
+    <article class="card tilt reveal" style="--i:.16s"><div class="fi">📊</div><h3>Progress tracking</h3><p>Monitor scheduled, taken, skipped and missed doses through a simple dashboard.</p></article>
+    <article class="card tilt reveal" style="--i:0s"><div class="fi">📅</div><h3>Medication history</h3><p>Review your medication activity with daily history and calendar-based tracking.</p></article>
+    <article class="card tilt reveal" style="--i:.08s"><div class="fi">📈</div><h3>Adherence analytics</h3><p>Understand your consistency with weekly and monthly progress statistics.</p></article>
+    <article class="card tilt reveal" style="--i:.16s"><div class="fi">📱</div><h3>Offline-first experience</h3><p>Access your locally saved schedules and core features without internet.</p></article>
+  </div>
+</div></section>
+
+<section class="section" id="insights"><div class="container split">
+  <div class="reveal">
+    <h2>See how consistent you've been.</h2>
+    <p>Switch between weekly and monthly views to spot patterns, and keep your streak going. The chart shows sample data.</p>
+    <div class="tabs" role="tablist"><button class="on" data-v="w">This week</button><button data-v="m">This month</button></div>
+    <a href="./downloads/meditick.apk" class="btn btn-primary mag" download>⬇ Get MediTick</a>
+  </div>
+  <div class="chart reveal" id="chart">
+    <div class="chart-top"><div><small>Adherence</small><br><b id="avg">0%</b></div><small id="lbl">Last 7 days</small></div>
+    <div class="bars" id="bars"></div>
+  </div>
+</div></section>
+
+<section class="section white" id="how-it-works"><div class="container">
+  <div class="sh reveal"><span>Simple experience</span><h2>Get started in three easy steps</h2><p>Managing your medication routine doesn't have to be complicated.</p></div>
+  <div class="steps">
+    <div class="step reveal"><div class="sn">1</div><h3>Add your medicine</h3><p>Enter your medicine details, dosage and personal instructions.</p></div>
+    <div class="step reveal" style="--i:.12s"><div class="sn">2</div><h3>Set your schedule</h3><p>Choose your reminder times and configure your schedule.</p></div>
+    <div class="step reveal" style="--i:.24s"><div class="sn">3</div><h3>Track your progress</h3><p>Receive reminders and record your medication activity.</p></div>
+  </div>
+</div></section>
+
+<section class="section" id="about"><div class="container">
+  <div class="cta reveal">
+    <h2>Make every reminder count.</h2>
+    <p>Bring more organization to your daily medication routine. Start using MediTick today.</p>
+    <a href="./downloads/meditick.apk" class="btn mag" download>⬇ Download MediTick for Android</a>
+    <p style="font-size:12px;margin:18px 0 0">Android APK · Free to download</p>
+  </div>
+  <p class="disclaimer"><strong>Disclaimer:</strong> MediTick is a personal medication reminder and tracking application. It does not provide medical advice, diagnose conditions, recommend dosages or replace professional healthcare guidance. Always follow instructions from your qualified healthcare professional.</p>
+</div></section>
+</main>
+
+<footer class="container"><div class="fi2">
+  <a href="#" class="logo"><span class="logo-icon">✚</span>MediTick</a>
+  <p class="fc">© <span id="year"></span> MediTick. All rights reserved.</p>
+  <div class="fl"><a href="#features">Features</a><a href="#about">About</a><a href="./privacy-policy.html">Privacy Policy</a></div>
+</div></footer>
+
+<script>
+(function(){
+var $=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return [].slice.call((c||document).querySelectorAll(s))};
+var rm=matchMedia('(prefers-reduced-motion:reduce)').matches, fine=matchMedia('(pointer:fine)').matches;
+$('#year').textContent=new Date().getFullYear();
+
+/* headline word-by-word entrance */
+var h=$('#h1');h.childNodes.forEach(function(n){});
+(function(){var out='',i=0;h.childNodes.forEach(function(n){
+  if(n.nodeType===3){n.textContent.trim().split(/\s+/).forEach(function(w){out+='<span class="w" style="animation-delay:'+(i++*.08)+'s">'+w+'</span> '})}
+  else{out+='<span class="w g" style="animation-delay:'+(i++*.08)+'s">'+n.textContent+'</span>'}
+});h.innerHTML=out})();
+
+/* scroll: progress bar, header, reveal */
+var pb=$('#progressbar'),hd=$('#hd');
+addEventListener('scroll',function(){
+  var m=document.documentElement.scrollHeight-innerHeight;pb.style.width=(scrollY/m*100)+'%';
+  hd.classList.toggle('scrolled',scrollY>10);
+},{passive:true});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.15});
+$$('.reveal').forEach(function(e){io.observe(e)});
+
+/* 3D phone tilt following pointer */
+var stage=$('#stage'),scene=$('#scene');
+if(fine&&!rm){
+  stage.addEventListener('mousemove',function(e){
+    var r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    scene.style.transform='rotateY('+(x*34)+'deg) rotateX('+(-y*24)+'deg)';
+  });
+  stage.addEventListener('mouseleave',function(){scene.style.transform=''});
+}
+scene.style.transform='rotateY(-14deg) rotateX(4deg)';
+setTimeout(function(){scene.style.transform=''},900);
+
+/* mobile menu */
+var bg=$('#burger'),mn=$('#menu');
+function closeMenu(){mn.classList.remove('open');bg.setAttribute('aria-expanded','false');document.body.classList.remove('lock')}
+bg.addEventListener('click',function(){var o=mn.classList.toggle('open');bg.setAttribute('aria-expanded',o);document.body.classList.toggle('lock',o)});
+$$('#menu a').forEach(function(a){a.addEventListener('click',closeMenu)});
+addEventListener('resize',function(){if(innerWidth>850)closeMenu()});
+addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()});
+
+/* touch: drag to tilt the phone */
+if(!fine){
+  $('#hint').textContent='Try it: tap a medicine, drag to tilt';
+  stage.addEventListener('touchmove',function(e){
+    var t=e.touches[0],r=stage.getBoundingClientRect(),x=(t.clientX-r.left)/r.width-.5,y=(t.clientY-r.top)/r.height-.5;
+    scene.style.transform='rotateY('+(x*40)+'deg) rotateX('+(-y*26)+'deg)';
+  },{passive:true});
+  stage.addEventListener('touchend',function(){scene.style.transform=''});
+}
+
+/* interactive phone demo */
+var meds=$$('.med'),fg=$('#fg'),pct=$('#pct'),cnt=$('#cnt'),toast=$('#toast'),C=176;
+function upd(){
+  var d=meds.filter(function(m){return m.classList.contains('done')}).length,p=Math.round(d/meds.length*100);
+  fg.style.strokeDashoffset=C-C*p/100;pct.textContent=p+'%';cnt.textContent=d+' of '+meds.length+' doses taken';
+}
+meds.forEach(function(m){var st=$('.st',m);m.addEventListener('click',function(){m.classList.toggle('done');st.textContent=m.classList.contains('done')?'Taken ✓':'Tap to take';upd()})});
+setTimeout(function(){meds[0].click()},1400);
+setTimeout(function(){toast.classList.add('show');setTimeout(function(){toast.classList.remove('show')},3200)},3000);
+setInterval(function(){toast.classList.add('show');setTimeout(function(){toast.classList.remove('show')},3000)},12000);
+
+/* 3D tilt + spotlight on cards */
+if(fine&&!rm)$$('.tilt').forEach(function(c){
+  c.addEventListener('mousemove',function(e){
+    var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    c.style.transition='box-shadow .3s';
+    c.style.transform='rotateY('+((x-.5)*14)+'deg) rotateX('+((.5-y)*14)+'deg) translateZ(8px)';
+    c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%');
+  });
+  c.addEventListener('mouseleave',function(){c.style.transition='';c.style.transform=''});
+});
+
+/* magnetic buttons */
+if(fine&&!rm)$$('.mag').forEach(function(b){
+  b.addEventListener('mousemove',function(e){var r=b.getBoundingClientRect();b.style.transform='translate('+((e.clientX-r.left-r.width/2)*.18)+'px,'+((e.clientY-r.top-r.height/2)*.28)+'px)'});
+  b.addEventListener('mouseleave',function(){b.style.transform=''});
+});
+
+/* adherence chart (sample data) */
+var data={w:{l:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],v:[100,85,100,70,100,92,100],t:'Last 7 days'},
+          m:{l:['W1','W2','W3','W4'],v:[88,94,79,97],t:'Last 4 weeks'}};
+var bars=$('#bars'),avg=$('#avg'),lbl=$('#lbl'),seen=false,cur='w',tm;
+function draw(k){
+  cur=k;var d=data[k];lbl.textContent=d.t;
+  bars.innerHTML=d.l.map(function(l,i){return '<div class="bar"><i></i><span>'+l+'</span></div>'}).join('');
+  var is=$$('.bar i',bars);requestAnimationFrame(function(){requestAnimationFrame(function(){is.forEach(function(el,i){el.style.height=d.v[i]*.82+'%';el.style.transitionDelay=i*.07+'s'})})});
+  var a=Math.round(d.v.reduce(function(x,y){return x+y})/d.v.length),n=0;clearInterval(tm);
+  tm=setInterval(function(){n+=2;if(n>=a){n=a;clearInterval(tm)}avg.textContent=n+'%'},16);
+}
+$$('.tabs button').forEach(function(b){b.addEventListener('click',function(){$$('.tabs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');draw(b.dataset.v)})});
+new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!seen){seen=true;draw('w');o.disconnect()}},{threshold:.4}).observe($('#chart'));
+
+/* ambient floating background particles */
+var cv=$('#bg'),cx=cv.getContext('2d'),P=[],W,H;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}rs();addEventListener('resize',rs);
+for(var i=0;i<22;i++)P.push({x:Math.random(),y:Math.random(),r:6+Math.random()*16,s:.00008+Math.random()*.00018,a:Math.random()*6});
+(function loop(t){
+  cx.clearRect(0,0,W,H);
+  P.forEach(function(p){
+    p.y-=p.s*16;if(p.y<-.05)p.y=1.05;
+    var x=p.x*W+Math.sin(t/2200+p.a)*18,y=p.y*H;
+    cx.beginPath();cx.arc(x,y,p.r,0,7);cx.fillStyle='rgba(34,197,94,.07)';cx.fill();
+    cx.beginPath();cx.arc(x,y,p.r,0,7);cx.strokeStyle='rgba(21,128,61,.12)';cx.stroke();
+  });
+  if(!rm)requestAnimationFrame(loop);
+})(0);
+})();
+</script>
+</body>
+</html>
