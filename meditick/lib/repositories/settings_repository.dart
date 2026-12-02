@@ -1,0 +1,113 @@
+import 'package:meditick/core/constants/hive_boxes.dart';
+import 'package:meditick/core/utils/id_generator.dart';
+import 'package:meditick/models/app_settings.dart';
+import 'package:meditick/models/sync_operation.dart';
+import 'package:meditick/models/sync_status.dart';
+import 'package:meditick/repositories/sync_repository.dart';
+import 'package:meditick/services/database_service.dart';
+
+class SettingsRepository {
+  SettingsRepository(this._db, this._syncRepo);
+
+  final DatabaseService _db;
+  final SyncRepository _syncRepo;
+
+  AppSettings getSettings() {
+    final existing = _db.settingsBox.get(HiveBoxes.settingsKey);
+    if (existing != null) return existing;
+
+    final initial = AppSettings.initial(deviceId: IdGenerator.newId());
+    _db.settingsBox.put(HiveBoxes.settingsKey, initial);
+    return initial;
+  }
+
+  Stream<AppSettings> watchSettings() async* {
+    yield getSettings();
+    await for (final _ in _db.settingsBox.watch(key: HiveBoxes.settingsKey)) {
+      yield getSettings();
+    }
+  }
+
+  Future<AppSettings> updatePreferences({
+    bool? localRemindersEnabled,
+    bool? fcmEnabled,
+    bool? soundEnabled,
+    bool? vibrationEnabled,
+    bool? cloudSyncEnabled,
+    DateTime? now,
+  }) async {
+    final current = getSettings();
+    final timestamp = (now ?? DateTime.now()).toUtc();
+    final updated = current.copyWith(
+      localRemindersEnabled: localRemindersEnabled,
+      fcmEnabled: fcmEnabled,
+      soundEnabled: soundEnabled,
+      vibrationEnabled: vibrationEnabled,
+      cloudSyncEnabled: cloudSyncEnabled,
+      updatedAt: timestamp,
+      syncStatus: current.lastSyncedAt == null
+          ? SyncStatus.pendingCreate
+          : SyncStatus.pendingUpdate,
+    );
+
+    await _db.settingsBox.put(HiveBoxes.settingsKey, updated);
+    await _syncRepo.enqueue(
+      entityType: SyncEntityType.settings,
+      entityId: HiveBoxes.settingsKey,
+      operationType: current.lastSyncedAt == null
+          ? SyncOperationType.create
+          : SyncOperationType.update,
+      now: timestamp,
+    );
+    return updated;
+  }
+
+  Future<AppSettings> updateLocalFcmToken(String? token) async {
+    final current = getSettings();
+    final updated = current.copyWith(
+      fcmToken: token,
+      clearFcmToken: token == null,
+    );
+    await _db.settingsBox.put(HiveBoxes.settingsKey, updated);
+    return updated;
+  }
+
+  Future<AppSettings> recordSyncTimestamp(DateTime syncTime) async {
+    final current = getSettings();
+    final utc = syncTime.toUtc();
+    final updated = current.copyWith(lastSyncTime: utc);
+    await _db.settingsBox.put(HiveBoxes.settingsKey, updated);
+    return updated;
+  }
+
+  Future<void> markSynced(DateTime syncedAt) async {
+    final current = getSettings();
+    final utc = syncedAt.toUtc();
+    await _db.settingsBox.put(
+      HiveBoxes.settingsKey,
+      current.copyWith(
+        syncStatus: SyncStatus.synced,
+        lastSyncedAt: utc,
+        lastSyncTime: utc,
+      ),
+    );
+  }
+
+  Future<void> markFailed() async {
+    final current = getSettings();
+    await _db.settingsBox.put(
+      HiveBoxes.settingsKey,
+      current.copyWith(syncStatus: SyncStatus.failed),
+    );
+  }
+
+  /// Applies remote settings pulled from Firestore without re-enqueueing sync.
+  Future<void> applyRemoteSettings(
+    Map<String, dynamic> remoteMap, {
+    DateTime? syncedAt,
+  }) async {
+    final current = getSettings();
+    final merged = current.mergeFromFirestoreMap(remoteMap, syncedAt: syncedAt);
+    await _db.settingsBox.put(HiveBoxes.settingsKey, merged);
+  }
+}
