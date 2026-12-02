@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:meditick/features/auth/splash_screen.dart';
+import 'package:meditick/features/auth/welcome_screen.dart';
+import 'package:meditick/features/navigation/main_shell.dart';
+import 'package:meditick/features/onboarding/onboarding_screen.dart';
+import 'package:meditick/models/auth_state.dart';
+import 'package:meditick/providers/app_state_providers.dart';
+import 'package:meditick/providers/auth_provider.dart';
+import 'package:meditick/providers/service_providers.dart';
+
+class AppRoutes {
+  AppRoutes._();
+
+  static const String splash = '/splash';
+  static const String onboarding = '/onboarding';
+  static const String welcome = '/welcome';
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
+  static const String home = '/home';
+  static const String profile = '/profile';
+  static const String settings = '/settings';
+}
+
+/// Pure, unit-testable redirect guard preventing redirect loops and keeping
+/// guest/registered/logged-out routing deterministic.
+String? evaluateAuthRedirect({
+  required String location,
+  required AuthStatus authStatus,
+  required bool onboardingCompleted,
+}) {
+  if (authStatus == AuthStatus.initializing) {
+    return location == AppRoutes.splash ? null : AppRoutes.splash;
+  }
+
+  if (authStatus == AuthStatus.signingIn ||
+      authStatus == AuthStatus.signingOut) {
+    return null;
+  }
+
+  final isSignedIn =
+      authStatus == AuthStatus.guest || authStatus == AuthStatus.authenticated;
+
+  if (isSignedIn) {
+    if (authStatus == AuthStatus.guest && location == AppRoutes.register) {
+      // Guest users are allowed to visit /register to upgrade their account!
+      return null;
+    }
+
+    if (location == AppRoutes.splash ||
+        location == AppRoutes.onboarding ||
+        location == AppRoutes.welcome ||
+        location == AppRoutes.login ||
+        location == AppRoutes.register ||
+        location == AppRoutes.forgotPassword) {
+      return AppRoutes.home;
+    }
+    return null;
+  }
+
+  // Unauthenticated or auth error state
+  if (!onboardingCompleted) {
+    return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+  }
+
+  const publicAuthRoutes = {
+    AppRoutes.welcome,
+    AppRoutes.login,
+    AppRoutes.register,
+    AppRoutes.forgotPassword,
+  };
+
+  if (publicAuthRoutes.contains(location)) {
+    return null;
+  }
+
+  return AppRoutes.welcome;
+}
+
+class _RouterRefreshNotifier extends ChangeNotifier {
+  _RouterRefreshNotifier(this._ref) {
+    _sub = _ref.listen<AuthState>(
+      authControllerProvider,
+      (_, _) => notifyListeners(),
+    );
+  }
+
+  final Ref _ref;
+  late final ProviderSubscription<AuthState> _sub;
+
+  void trigger() => notifyListeners();
+
+  @override
+  void dispose() {
+    _sub.close();
+    super.dispose();
+  }
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _RouterRefreshNotifier(ref);
+  ref.onDispose(refreshNotifier.dispose);
+
+  return GoRouter(
+    initialLocation: AppRoutes.splash,
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final authState = ref.read(authControllerProvider);
+      final onboardingCompleted = ref
+          .read(settingsRepositoryProvider)
+          .isOnboardingCompleted;
+      return evaluateAuthRedirect(
+        location: state.matchedLocation,
+        authStatus: authState.status,
+        onboardingCompleted: onboardingCompleted,
+      );
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.splash,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => OnboardingScreen(
+          onCompleted: () async {
+            await ref
+                .read(settingsRepositoryProvider)
+                .setOnboardingCompleted(true);
+            refreshNotifier.trigger();
+            if (context.mounted) context.go(AppRoutes.welcome);
+          },
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) =>
+            const _AuthRoutePlaceholder(title: 'Sign In'),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (context, state) =>
+            const _AuthRoutePlaceholder(title: 'Create Account'),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) =>
+            const _AuthRoutePlaceholder(title: 'Reset Password'),
+      ),
+      GoRoute(
+        path: AppRoutes.home,
+        builder: (context, state) => const MainShell(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            ref.read(navigationTabProvider.notifier).setTab(3);
+          });
+          return const MainShell();
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (context, state) =>
+            const _AuthRoutePlaceholder(title: 'Profile'),
+      ),
+    ],
+  );
+});
+
+class _AuthRoutePlaceholder extends StatelessWidget {
+  const _AuthRoutePlaceholder({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(child: Text(title)),
+    );
+  }
+}

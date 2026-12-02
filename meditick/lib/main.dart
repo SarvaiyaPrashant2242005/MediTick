@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meditick/app.dart';
+import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/providers/service_providers.dart';
 import 'package:meditick/services/boot_recovery.dart';
 import 'package:meditick/services/database_service.dart';
@@ -31,7 +32,10 @@ Future<void> main() async {
       .read(firebaseServiceProvider)
       .initialize();
 
-  // 4. Start connectivity-driven offline-first sync & FCM when Firebase is ready.
+  // 4. Restore Firebase auth / guest session and onboarding routing state.
+  await container.read(authControllerProvider.notifier).initializeSession();
+
+  // 5. Start connectivity-driven offline-first sync & FCM when Firebase is ready.
   final syncService = container.read(syncServiceProvider);
   syncService.startAutoSync();
 
@@ -43,9 +47,6 @@ Future<void> main() async {
   }
 
   runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const MediTickApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const MediTickApp()),
   );
 }

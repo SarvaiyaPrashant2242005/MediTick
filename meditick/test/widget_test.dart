@@ -5,6 +5,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meditick/app.dart';
+import 'package:meditick/models/auth_state.dart';
+import 'package:meditick/models/user_profile.dart';
+import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/providers/service_providers.dart';
 import 'package:meditick/services/connectivity_service.dart';
 import 'package:meditick/services/database_service.dart';
@@ -30,8 +33,8 @@ class _NoopNotificationGateway extends Fake implements NotificationGateway {
   Future<bool?> canScheduleExactNotifications() async => true;
 
   @override
-  Future<List<PendingNotificationRequest>> pendingNotificationRequests() async =>
-      [];
+  Future<List<PendingNotificationRequest>>
+  pendingNotificationRequests() async => [];
 
   @override
   Future<void> cancel({required int id}) async {}
@@ -47,6 +50,23 @@ class _FakeConnectivityService extends Fake implements ConnectivityService {
   @override
   Stream<ConnectionStatus> watchStatus() =>
       Stream<ConnectionStatus>.value(ConnectionStatus.offline);
+}
+
+class _GuestReadyAuthController extends AuthController {
+  @override
+  AuthState build() {
+    final now = DateTime.utc(2026, 12, 2);
+    return AuthState(
+      status: AuthStatus.guest,
+      profile: UserProfile(
+        uid: 'guest_widget_test',
+        fullName: 'Guest User',
+        isAnonymous: true,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
 }
 
 void main() {
@@ -67,7 +87,7 @@ void main() {
   });
 
   testWidgets(
-    'MediTickApp renders Today, Medicines, History, and Settings tabs',
+    'MediTickApp renders Today, Medicines, History, and Settings tabs for guest session',
     timeout: const Timeout(Duration(seconds: 15)),
     (WidgetTester tester) async {
       await tester.pumpWidget(
@@ -81,6 +101,7 @@ void main() {
             connectivityServiceProvider.overrideWithValue(
               _FakeConnectivityService(),
             ),
+            authControllerProvider.overrideWith(_GuestReadyAuthController.new),
             notificationServiceProvider.overrideWith((ref) {
               return NotificationService(
                 databaseService: db,
