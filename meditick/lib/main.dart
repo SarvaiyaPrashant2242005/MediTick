@@ -11,7 +11,7 @@ import 'package:meditick/services/database_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Primary offline-first storage (Hive) initializes first and never blocks on network.
+  // 1. Primary offline-first storage (Hive) opens before first frame.
   final databaseService = DatabaseService();
   await databaseService.init();
 
@@ -19,34 +19,37 @@ Future<void> main() async {
     overrides: [databaseServiceProvider.overrideWithValue(databaseService)],
   );
 
-  // 2. Timezone & local notification initialization + schedule reconciliation.
-  await container.read(timezoneServiceProvider).init();
-  final notificationService = container.read(notificationServiceProvider);
-  await notificationService.initialize(
-    backgroundCallback: onDidReceiveBackgroundNotificationResponse,
-  );
-  await notificationService.reconcileReminders();
-
-  // 3. Firebase initialization (graceful when offline or unconfigured on desktop).
-  final firebaseReady = await container
-      .read(firebaseServiceProvider)
-      .initialize();
-
-  // 4. Restore Firebase auth / guest session and onboarding routing state.
-  await container.read(authControllerProvider.notifier).initializeSession();
-
-  // 5. Start connectivity-driven offline-first sync & FCM when Firebase is ready.
-  final syncService = container.read(syncServiceProvider);
-  syncService.startAutoSync();
-
-  if (firebaseReady) {
-    unawaited(() async {
-      await container.read(firebaseMessagingServiceProvider).initialize();
-      await container.read(syncServiceProvider).syncNow();
-    }());
-  }
-
+  // 2. Render SplashScreen immediately without blocking frame 1 on timezone/Firebase init.
   runApp(
     UncontrolledProviderScope(container: container, child: const MediTickApp()),
   );
+
+  // 3. Initialize timezone, notifications, Firebase, auth session, sync, and FCM
+  // while the animated SplashScreen is visible.
+  unawaited(() async {
+    await container.read(timezoneServiceProvider).init();
+    final notificationService = container.read(notificationServiceProvider);
+    await notificationService.initialize(
+      backgroundCallback: onDidReceiveBackgroundNotificationResponse,
+    );
+    await notificationService.reconcileReminders();
+
+    final firebaseReady = await container
+        .read(firebaseServiceProvider)
+        .initialize();
+
+    await container
+        .read(authControllerProvider.notifier)
+        .initializeSession(
+          minimumSplashDuration: const Duration(milliseconds: 1400),
+        );
+
+    final syncService = container.read(syncServiceProvider);
+    syncService.startAutoSync();
+
+    if (firebaseReady) {
+      await container.read(firebaseMessagingServiceProvider).initialize();
+      await syncService.syncNow();
+    }
+  }());
 }

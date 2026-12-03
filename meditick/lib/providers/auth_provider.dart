@@ -38,15 +38,23 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Restores Firebase auth session & local guest preferences at startup.
-  Future<void> initializeSession() async {
+  /// Holds [AuthStatus.initializing] for at least [minimumSplashDuration] so
+  /// the Splash screen renders smoothly on cold launch.
+  Future<void> initializeSession({
+    Duration minimumSplashDuration = Duration.zero,
+  }) async {
+    final splashHold = minimumSplashDuration > Duration.zero
+        ? Future<void>.delayed(minimumSplashDuration)
+        : Future<void>.value();
+
     final authService = ref.read(authServiceProvider);
     final settingsRepo = ref.read(settingsRepositoryProvider);
 
-    _authSub ??= authService.userChanges().listen(_onFirebaseUserChanged);
-
     final current = authService.currentUser;
     if (current != null) {
-      await _applySignedInUser(current);
+      await Future.wait([_applySignedInUser(current), splashHold]);
+      if (!ref.mounted) return;
+      _authSub ??= authService.userChanges().listen(_onFirebaseUserChanged);
       return;
     }
 
@@ -54,6 +62,8 @@ class AuthController extends Notifier<AuthState> {
     // user wasn't created yet), keep offline guest mode usable without blocking.
     if (settingsRepo.isGuestSessionActive) {
       final restoredGuest = await authService.ensureSignedInAnonymously();
+      await splashHold;
+      if (!ref.mounted) return;
       if (restoredGuest != null) {
         await _applySignedInUser(restoredGuest);
       } else {
@@ -69,9 +79,13 @@ class AuthController extends Notifier<AuthState> {
           ),
         );
       }
+      _authSub ??= authService.userChanges().listen(_onFirebaseUserChanged);
       return;
     }
 
+    await splashHold;
+    if (!ref.mounted) return;
+    _authSub ??= authService.userChanges().listen(_onFirebaseUserChanged);
     state = const AuthState(status: AuthStatus.unauthenticated);
   }
 

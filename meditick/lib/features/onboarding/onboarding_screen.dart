@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:meditick/core/theme/app_theme.dart';
+import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/features/onboarding/widgets/onboarding_illustrations.dart';
 
 class _OnboardingPageData {
@@ -136,23 +137,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     tag: 'meditick-brand-badge',
                     child: Material(
                       color: Colors.transparent,
-                      child: Row(
+                      child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryGreen,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: const Icon(
-                              Icons.check_rounded,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Column(
+                          MediTickBrandLogo(size: 36, borderRadius: 10),
+                          SizedBox(width: 8),
+                          Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(

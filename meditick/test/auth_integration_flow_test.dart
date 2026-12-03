@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
 import 'package:meditick/app.dart';
 import 'package:meditick/core/routing/app_router.dart';
 import 'package:meditick/models/auth_state.dart';
@@ -64,11 +63,14 @@ void main() {
 
   tearDown(() async {
     await connectivity.dispose();
-    await db.close();
-    await Hive.deleteFromDisk();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
+    if (db.isInitialized) {
+      await db.close();
     }
+    try {
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+    } catch (_) {}
   });
 
   ProviderContainer createContainer(DatabaseService activeDb) {
@@ -170,14 +172,11 @@ void main() {
               ),
         );
 
-        // Unmount & close Hive in runAsync to simulate app restart
         await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(Duration.zero);
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 25));
-          container1.dispose();
-          await db.close();
-        });
+        await tester.pump(const Duration(milliseconds: 50));
+        container1.dispose();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(() => db.close());
 
         // Restart with same Hive path and persisted guest user
         reopenedDb = DatabaseService();
@@ -188,6 +187,8 @@ void main() {
               .read(authControllerProvider.notifier)
               .initializeSession();
         });
+        // ignore: avoid_print
+        print('P5: pump app2');
 
         await tester.pumpWidget(
           UncontrolledProviderScope(
@@ -208,20 +209,29 @@ void main() {
         );
         // Should go straight to Dashboard, NOT onboarding!
         expect(find.text('Today'), findsOneWidget);
+        // ignore: avoid_print
+        print('P6: assertions passed, entering finally');
       } finally {
+        // ignore: avoid_print
+        print('P7: finally unmount');
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(Duration.zero);
+        container2?.dispose();
+        container1.dispose();
+        await tester.pump(Duration.zero);
+        // ignore: avoid_print
+        print('P8: finally close dbs');
         await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 25));
-          container2?.dispose();
-          container1.dispose();
+          await Future<void>.delayed(const Duration(milliseconds: 30));
           if (reopenedDb != null && reopenedDb.isInitialized) {
             await reopenedDb.close();
           }
-          if (!db.isInitialized) {
-            await db.init(testPath: tempDir.path);
+          if (db.isInitialized) {
+            await db.close();
           }
         });
+        // ignore: avoid_print
+        print('P9: finally done');
       }
     },
   );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:meditick/core/theme/app_theme.dart';
+import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/features/dashboard/widgets/adherence_summary_card.dart';
 import 'package:meditick/features/dashboard/widgets/dose_card.dart';
 import 'package:meditick/features/dashboard/widgets/sync_status_badge.dart';
@@ -26,16 +27,22 @@ class DashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            const Text(
-              'MediTick',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              dateLabel,
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            const MediTickBrandLogo(size: 32, borderRadius: 9),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'MediTick',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  dateLabel,
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                ),
+              ],
             ),
           ],
         ),

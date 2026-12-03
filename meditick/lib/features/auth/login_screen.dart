@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/utils/auth_validators.dart';
+import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -77,6 +78,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: MediTickBrandLogo(size: 48, borderRadius: 14),
+                ),
+                const SizedBox(height: 14),
                 Text(
                   'Welcome back',
                   style: Theme.of(context).textTheme.headlineMedium,

@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:meditick/core/theme/app_theme.dart';
+import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/features/auth/forgot_password_screen.dart';
 import 'package:meditick/features/auth/login_screen.dart';
 import 'package:meditick/features/auth/register_screen.dart';
+import 'package:meditick/features/auth/splash_screen.dart';
 import 'package:meditick/features/auth/welcome_screen.dart';
 import 'package:meditick/features/onboarding/onboarding_screen.dart';
 import 'package:meditick/features/profile/profile_screen.dart';
@@ -60,6 +62,21 @@ class _FixedAuthController extends AuthController {
 }
 
 void main() {
+  testWidgets('SplashScreen renders MediTick brand logo and tagline', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light(), home: const SplashScreen()),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(MediTickBrandLogo), findsOneWidget);
+    expect(find.text('MediTick'), findsOneWidget);
+    expect(find.text('Stay on Time. Stay Consistent.'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
     'OnboardingScreen navigates 3 pages, supports Back, and triggers Get Started',
     (tester) async {

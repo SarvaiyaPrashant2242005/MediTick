@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:meditick/core/theme/app_theme.dart';
+import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/providers/auth_provider.dart';
 
 class WelcomeScreen extends ConsumerWidget {
@@ -57,21 +58,13 @@ class WelcomeScreen extends ConsumerWidget {
                             color: AppTheme.lightGreen,
                             shape: BoxShape.circle,
                           ),
-                          child: Center(
+                          child: const Center(
                             child: Hero(
                               tag: 'meditick-brand-badge',
-                              child: Container(
-                                width: 78,
-                                height: 78,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primaryGreen,
-                                  borderRadius: BorderRadius.circular(22),
-                                ),
-                                child: const Icon(
-                                  Icons.medical_services_rounded,
-                                  color: Colors.white,
-                                  size: 40,
-                                ),
+                              child: MediTickBrandLogo(
+                                size: 84,
+                                borderRadius: 22,
+                                withShadow: true,
                               ),
                             ),
                           ),
