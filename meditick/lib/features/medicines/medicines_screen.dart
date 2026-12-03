@@ -81,7 +81,9 @@ class MedicinesScreen extends ConsumerWidget {
                     Text(
                       'Tap "Add Medicine" to configure schedules and offline reminders.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade600),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -92,6 +94,9 @@ class MedicinesScreen extends ConsumerWidget {
               itemCount: meds.length,
               itemBuilder: (context, index) {
                 final med = meds[index];
+                final theme = Theme.of(context);
+                final colorScheme = theme.colorScheme;
+                final isDark = theme.brightness == Brightness.dark;
                 final syncLabel = switch (med.syncStatus) {
                   SyncStatus.synced => 'Synced',
                   SyncStatus.failed => 'Sync failed',
@@ -127,15 +132,15 @@ class MedicinesScreen extends ConsumerWidget {
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                       color: med.isPaused
-                                          ? Colors.grey
-                                          : Colors.black87,
+                                          ? colorScheme.onSurfaceVariant
+                                          : colorScheme.onSurface,
                                     ),
                                   ),
                                   Text(
                                     '${med.dosage} ${med.unit} · ${med.frequency.label}',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: Colors.grey.shade700,
+                                      color: colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ],
@@ -169,7 +174,7 @@ class MedicinesScreen extends ConsumerWidget {
                               med.isPaused ? 'Paused · $syncLabel' : syncLabel,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade600,
+                                color: colorScheme.onSurfaceVariant,
                               ),
                             ),
                             const Spacer(),
@@ -191,7 +196,9 @@ class MedicinesScreen extends ConsumerWidget {
                                   _confirmDelete(context, ref, med),
                               icon: Icon(
                                 Icons.delete_outline,
-                                color: Colors.red.shade600,
+                                color: isDark
+                                    ? Colors.red.shade300
+                                    : Colors.red.shade600,
                               ),
                             ),
                           ],

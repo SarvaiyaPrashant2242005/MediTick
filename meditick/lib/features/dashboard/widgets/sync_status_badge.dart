@@ -23,6 +23,7 @@ class SyncStatusBadge extends ConsumerWidget {
 
     final isSyncing = syncState?.isSyncing ?? false;
     final hasError = syncState?.syncError != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final (IconData icon, Color bg, Color fg, String label) = switch ((
       isSyncing,
@@ -32,32 +33,32 @@ class SyncStatusBadge extends ConsumerWidget {
     )) {
       (true, _, _, _) => (
         Icons.sync,
-        AppTheme.lightGreen,
-        AppTheme.primaryGreen,
+        isDark ? const Color(0xFF133827) : AppTheme.lightGreen,
+        isDark ? const Color(0xFF4ADE80) : AppTheme.primaryGreen,
         'Syncing',
       ),
       (_, true, _, _) => (
         Icons.cloud_off_outlined,
-        Colors.orange.shade50,
-        Colors.orange.shade900,
+        isDark ? const Color(0xFF3B2613) : Colors.orange.shade50,
+        isDark ? const Color(0xFFFDBA74) : Colors.orange.shade900,
         pendingCount > 0 ? 'Offline · $pendingCount' : 'Offline',
       ),
       (_, _, true, _) => (
         Icons.cloud_upload_outlined,
-        Colors.amber.shade50,
-        Colors.amber.shade900,
+        isDark ? const Color(0xFF3A2B12) : Colors.amber.shade50,
+        isDark ? const Color(0xFFFCD34D) : Colors.amber.shade900,
         '$pendingCount pending',
       ),
       (_, _, _, true) => (
         Icons.warning_amber_rounded,
-        Colors.red.shade50,
-        Colors.red.shade800,
+        isDark ? const Color(0xFF3F1D20) : Colors.red.shade50,
+        isDark ? const Color(0xFFFCA5A5) : Colors.red.shade800,
         'Sync issue',
       ),
       _ => (
         Icons.cloud_done_outlined,
-        Colors.green.shade50,
-        Colors.green.shade800,
+        isDark ? const Color(0xFF143824) : Colors.green.shade50,
+        isDark ? const Color(0xFF6EE7B7) : Colors.green.shade800,
         'Synced',
       ),
     };

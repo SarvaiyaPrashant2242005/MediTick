@@ -60,7 +60,10 @@ class DashboardScreen extends ConsumerWidget {
                     greetingSubtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -91,86 +94,118 @@ class DashboardScreen extends ConsumerWidget {
                       permStatus != null &&
                       (!permStatus.notificationsGranted ||
                           !permStatus.exactAlarmsGranted)) ...[
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.red.shade200),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.notifications_off_outlined,
-                            size: 20,
-                            color: Colors.red.shade800,
+                    Builder(
+                      builder: (context) {
+                        final isDark =
+                            Theme.of(context).brightness == Brightness.dark;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              !permStatus.notificationsGranted
-                                  ? 'Notification permission is off — reminders will not appear.'
-                                  : 'Exact alarms are restricted — reminders may arrive late.',
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: Colors.red.shade900,
-                              ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF3F1D20)
+                                : Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.red.shade800
+                                  : Colors.red.shade200,
                             ),
                           ),
-                          TextButton(
-                            onPressed:
-                                controller.requestLocalNotificationPermissions,
-                            child: const Text('Enable'),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.notifications_off_outlined,
+                                size: 20,
+                                color: isDark
+                                    ? Colors.red.shade200
+                                    : Colors.red.shade800,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  !permStatus.notificationsGranted
+                                      ? 'Notification permission is off — reminders will not appear.'
+                                      : 'Exact alarms are restricted — reminders may arrive late.',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: isDark
+                                        ? Colors.red.shade100
+                                        : Colors.red.shade900,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: controller
+                                    .requestLocalNotificationPermissions,
+                                child: const Text('Enable'),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
                   if (syncState?.syncError != null &&
                       !(syncState!.syncError!.toLowerCase().contains(
                         'offline',
                       ))) ...[
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.amber.shade50,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.amber.shade300),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.cloud_sync_outlined,
-                            size: 20,
-                            color: Colors.amber.shade900,
+                    Builder(
+                      builder: (context) {
+                        final isDark =
+                            Theme.of(context).brightness == Brightness.dark;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              syncState.syncError!,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                color: Colors.amber.shade900,
-                              ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF3A2B12)
+                                : Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.amber.shade800
+                                  : Colors.amber.shade300,
                             ),
                           ),
-                          TextButton(
-                            onPressed: () =>
-                                controller.syncNow(forceRetryFailed: true),
-                            child: const Text('Retry'),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.cloud_sync_outlined,
+                                size: 20,
+                                color: isDark
+                                    ? Colors.amber.shade200
+                                    : Colors.amber.shade900,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  syncState.syncError!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: isDark
+                                        ? Colors.amber.shade100
+                                        : Colors.amber.shade900,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    controller.syncNow(forceRetryFailed: true),
+                                child: const Text('Retry'),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   ],
                   AdherenceSummaryCard(todayDoses: todayDoses, stats: stats),
@@ -242,7 +277,11 @@ class DashboardScreen extends ConsumerWidget {
                             Text(
                               'Add a medicine to start offline-first reminders and dose tracking.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.grey.shade600),
+                              style: TextStyle(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),

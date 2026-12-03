@@ -41,19 +41,25 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               _MiniMetricCard(
                 label: 'Adherence',
                 value: '${(stats.adherenceRate * 100).round()}%',
-                color: AppTheme.primaryGreen,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? const Color(0xFF4ADE80)
+                    : AppTheme.primaryGreen,
               ),
               const SizedBox(width: 8),
               _MiniMetricCard(
                 label: 'Taken',
                 value: '${stats.takenCount}',
-                color: Colors.green.shade700,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.green.shade300
+                    : Colors.green.shade700,
               ),
               const SizedBox(width: 8),
               _MiniMetricCard(
                 label: 'Skipped',
                 value: '${stats.skippedCount}',
-                color: Colors.orange.shade800,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? Colors.orange.shade300
+                    : Colors.orange.shade800,
               ),
             ],
           ),
@@ -91,7 +97,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 child: Text(
                   'No dose history records match the current filter.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey.shade600),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             )
@@ -100,14 +108,24 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               final scheduledStr = DateFormat.yMMMd().add_jm().format(
                 dose.scheduledTime.toLocal(),
               );
+              final isDark = Theme.of(context).brightness == Brightness.dark;
               final (IconData icon, Color color) = switch (dose.status) {
-                DoseStatus.taken => (Icons.check_circle, Colors.green.shade700),
+                DoseStatus.taken => (
+                  Icons.check_circle,
+                  isDark ? Colors.green.shade300 : Colors.green.shade700,
+                ),
                 DoseStatus.skipped => (
                   Icons.fast_forward,
-                  Colors.orange.shade700,
+                  isDark ? Colors.orange.shade300 : Colors.orange.shade700,
                 ),
-                DoseStatus.missed => (Icons.cancel, Colors.red.shade700),
-                DoseStatus.scheduled => (Icons.schedule, AppTheme.primaryGreen),
+                DoseStatus.missed => (
+                  Icons.cancel,
+                  isDark ? Colors.red.shade300 : Colors.red.shade700,
+                ),
+                DoseStatus.scheduled => (
+                  Icons.schedule,
+                  isDark ? const Color(0xFF4ADE80) : AppTheme.primaryGreen,
+                ),
               };
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -166,7 +184,10 @@ class _MiniMetricCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),

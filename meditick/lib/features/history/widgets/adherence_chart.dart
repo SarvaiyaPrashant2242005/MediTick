@@ -10,6 +10,10 @@ class AdherenceChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = theme.colorScheme;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -31,7 +35,7 @@ class AdherenceChart extends StatelessWidget {
                       ? 0.08
                       : p.rate.clamp(0.1, 1.0);
                   final barColor = p.total == 0
-                      ? Colors.grey.shade200
+                      ? (isDark ? AppTheme.darkBorder : Colors.grey.shade200)
                       : p.rate >= 0.8
                       ? AppTheme.primaryGreen
                       : p.rate >= 0.5
@@ -48,7 +52,7 @@ class AdherenceChart extends StatelessWidget {
                             p.total == 0 ? '-' : '${(p.rate * 100).round()}%',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey.shade700,
+                              color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 6),

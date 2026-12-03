@@ -212,6 +212,61 @@ class AppTheme {
           borderSide: const BorderSide(color: accentGreen, width: 1.6),
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: const Color(0xFF1E2D25),
+        selectedColor: const Color(0xFF14532D),
+        disabledColor: const Color(0xFF16221C),
+        side: const BorderSide(color: darkBorder),
+        labelStyle: const TextStyle(color: darkPrimaryText, fontSize: 13),
+        secondaryLabelStyle: const TextStyle(
+          color: darkPrimaryText,
+          fontSize: 13,
+        ),
+        deleteIconColor: darkSecondaryText,
+        checkmarkColor: darkPrimaryText,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: darkSurface,
+        indicatorColor: const Color(0xFF14532D),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const IconThemeData(color: accentGreen);
+          }
+          return const IconThemeData(color: darkSecondaryText);
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const TextStyle(
+              color: darkPrimaryText,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            );
+          }
+          return const TextStyle(color: darkSecondaryText, fontSize: 12);
+        }),
+      ),
+      dividerTheme: const DividerThemeData(color: darkBorder, thickness: 1),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFF052E16);
+          }
+          return darkSecondaryText;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return accentGreen;
+          }
+          return const Color(0xFF26382E);
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return accentGreen;
+          }
+          return darkBorder;
+        }),
+      ),
     );
   }
 }

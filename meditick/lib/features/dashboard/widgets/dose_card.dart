@@ -24,6 +24,9 @@ class DoseCard extends StatelessWidget {
     final isScheduled = dose.status == DoseStatus.scheduled;
     final isTaken = dose.status == DoseStatus.taken;
     final isSkipped = dose.status == DoseStatus.skipped;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = theme.colorScheme;
 
     final (
       Color badgeBg,
@@ -31,19 +34,23 @@ class DoseCard extends StatelessWidget {
       String statusText,
     ) = switch (dose.status) {
       DoseStatus.taken => (
-        Colors.green.shade50,
-        Colors.green.shade800,
+        isDark ? const Color(0xFF143824) : Colors.green.shade50,
+        isDark ? const Color(0xFF6EE7B7) : Colors.green.shade800,
         'Taken',
       ),
       DoseStatus.skipped => (
-        Colors.grey.shade200,
-        Colors.grey.shade800,
+        isDark ? const Color(0xFF27352E) : Colors.grey.shade200,
+        isDark ? const Color(0xFFD1D5DB) : Colors.grey.shade800,
         'Skipped',
       ),
-      DoseStatus.missed => (Colors.red.shade50, Colors.red.shade800, 'Missed'),
+      DoseStatus.missed => (
+        isDark ? const Color(0xFF3F1D20) : Colors.red.shade50,
+        isDark ? const Color(0xFFFCA5A5) : Colors.red.shade800,
+        'Missed',
+      ),
       DoseStatus.scheduled => (
-        AppTheme.lightGreen,
-        AppTheme.primaryGreen,
+        isDark ? const Color(0xFF133827) : AppTheme.lightGreen,
+        isDark ? const Color(0xFF4ADE80) : AppTheme.primaryGreen,
         'Scheduled',
       ),
     };
@@ -100,7 +107,10 @@ class DoseCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     dose.dosage,
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Container(
