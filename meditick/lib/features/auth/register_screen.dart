@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/utils/auth_validators.dart';
+import 'package:meditick/core/widgets/blur_validated_field.dart';
 import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/features/auth/widgets/password_strength_indicator.dart';
 import 'package:meditick/providers/auth_provider.dart';
@@ -142,7 +143,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final isGuestUpgrade = authState.isGuest;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Back',
@@ -275,7 +276,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              TextFormField(
+                              BlurValidatedField(
                                 controller: _nameCtrl,
                                 textCapitalization: TextCapitalization.words,
                                 textInputAction: TextInputAction.next,
@@ -290,7 +291,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 validator: AuthValidators.validateFullName,
                               ),
                               const SizedBox(height: 14),
-                              TextFormField(
+                              BlurValidatedField(
                                 controller: _emailCtrl,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
@@ -303,7 +304,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 validator: AuthValidators.validateEmail,
                               ),
                               const SizedBox(height: 14),
-                              TextFormField(
+                              BlurValidatedField(
                                 controller: _passwordCtrl,
                                 obscureText: _obscurePassword,
                                 textInputAction: TextInputAction.next,
@@ -314,7 +315,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 decoration: InputDecoration(
                                   labelText: 'Password',
                                   helperText:
-                                      'Min 8 characters with letters and numbers',
+                                      'Min 8 chars: uppercase, lowercase, number, and symbol',
                                   prefixIcon: const Icon(
                                     Icons.lock_outline_rounded,
                                   ),
@@ -340,7 +341,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                                 password: _passwordCtrl.text,
                               ),
                               const SizedBox(height: 14),
-                              TextFormField(
+                              BlurValidatedField(
                                 controller: _confirmCtrl,
                                 obscureText: _obscureConfirm,
                                 textInputAction: TextInputAction.done,

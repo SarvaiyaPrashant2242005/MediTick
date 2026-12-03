@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/widgets/meditick_brand_logo.dart';
@@ -10,20 +11,31 @@ import 'package:meditick/features/medicines/add_edit_medicine_screen.dart';
 import 'package:meditick/models/dose_status.dart';
 import 'package:meditick/models/medicine_frequency.dart';
 import 'package:meditick/providers/app_state_providers.dart';
+import 'package:meditick/providers/auth_provider.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final dosesAsync = ref.watch(allDosesProvider);
     final todayDoses = ref.watch(todayDosesProvider);
     final activeMeds = ref.watch(activeMedicinesProvider);
     final prnMeds = activeMeds
         .where((m) => m.frequency == MedicineFrequency.asNeeded)
         .toList();
     final stats = ref.watch(adherenceStatsProvider);
+    final syncState = ref.watch(syncStateProvider).asData?.value;
+    final authState = ref.watch(authControllerProvider);
     final controller = ref.read(mediTickControllerProvider);
     final dateLabel = DateFormat.yMMMEd().format(DateTime.now());
+    final firstName = (authState.profile?.fullName ?? '')
+        .trim()
+        .split(' ')
+        .first;
+    final greetingSubtitle = authState.isGuest
+        ? '$dateLabel · Guest Mode'
+        : (firstName.isNotEmpty ? '$dateLabel · Hi, $firstName' : dateLabel);
 
     return Scaffold(
       appBar: AppBar(
@@ -31,27 +43,33 @@ class DashboardScreen extends ConsumerWidget {
           children: [
             const MediTickBrandLogo(size: 32, borderRadius: 9),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'MediTick',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  dateLabel,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'MediTick',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    greetingSubtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: SyncStatusBadge(
-              onTap: () => ref.read(navigationTabProvider.notifier).setTab(3),
-            ),
+          SyncStatusBadge(
+            onTap: () => ref.read(navigationTabProvider.notifier).setTab(3),
+          ),
+          IconButton(
+            tooltip: 'Profile',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: () => context.push('/profile'),
           ),
         ],
       ),
@@ -60,30 +78,90 @@ class DashboardScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (syncState?.syncError != null &&
+                !(syncState!.syncError!.toLowerCase().contains('offline'))) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.amber.shade300),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_sync_outlined,
+                      size: 20,
+                      color: Colors.amber.shade900,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        syncState.syncError!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: Colors.amber.shade900,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          controller.syncNow(forceRetryFailed: true),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             AdherenceSummaryCard(todayDoses: todayDoses, stats: stats),
             const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
               children: [
                 const Text(
                   'Today’s Doses',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AddEditMedicineScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add Medicine'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton(
+                      onPressed: () =>
+                          ref.read(navigationTabProvider.notifier).setTab(2),
+                      child: const Text('By Date'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const AddEditMedicineScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add Medicine'),
+                    ),
+                  ],
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            if (todayDoses.isEmpty)
+            if (dosesAsync.isLoading && todayDoses.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              )
+            else if (todayDoses.isEmpty)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(24),

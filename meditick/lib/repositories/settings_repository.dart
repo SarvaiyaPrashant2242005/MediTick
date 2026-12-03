@@ -152,4 +152,26 @@ class SettingsRepository {
       await _db.appMetaBox.put(HiveBoxes.activeAccountUidKey, uid);
     }
   }
+
+  /// Persists selected UI theme mode ('light', 'dark', or 'system').
+  String get themeModeName =>
+      (_db.appMetaBox.get(HiveBoxes.themeModeKey) as String?) ?? 'light';
+
+  Future<void> setThemeModeName(String modeName) async {
+    await _db.appMetaBox.put(HiveBoxes.themeModeKey, modeName);
+  }
+
+  /// Restores notification, sync, and theme preferences to default values.
+  Future<AppSettings> resetPreferencesToDefaults({DateTime? now}) async {
+    final reset = await updatePreferences(
+      localRemindersEnabled: true,
+      fcmEnabled: true,
+      soundEnabled: true,
+      vibrationEnabled: true,
+      cloudSyncEnabled: true,
+      now: now,
+    );
+    await setThemeModeName('light');
+    return reset;
+  }
 }

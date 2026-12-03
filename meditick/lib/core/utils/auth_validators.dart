@@ -28,27 +28,32 @@ class AuthValidators {
   static final RegExp _emailRegex = RegExp(
     r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
   );
-  static final RegExp _letterRegex = RegExp(r'[A-Za-z]');
+  static final RegExp _upperRegex = RegExp(r'[A-Z]');
+  static final RegExp _lowerRegex = RegExp(r'[a-z]');
   static final RegExp _digitRegex = RegExp(r'[0-9]');
   static final RegExp _specialRegex = RegExp(r'[^A-Za-z0-9]');
 
   static String? validateFullName(String? value) {
-    final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Full name is required.';
     }
-    if (trimmed.length < 2) {
+    if (value != value.trim()) {
+      return 'Full name cannot start or end with spaces.';
+    }
+    if (value.trim().length < 2) {
       return 'Full name must be at least 2 characters.';
     }
     return null;
   }
 
   static String? validateEmail(String? value) {
-    final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Email address is required.';
     }
-    if (!_emailRegex.hasMatch(trimmed)) {
+    if (value != value.trim()) {
+      return 'Email cannot start or end with spaces.';
+    }
+    if (!_emailRegex.hasMatch(value.trim())) {
       return 'Please enter a valid email address.';
     }
     return null;
@@ -68,8 +73,11 @@ class AuthValidators {
     if (value.length < 8) {
       return 'Password must be at least 8 characters.';
     }
-    if (!_letterRegex.hasMatch(value) || !_digitRegex.hasMatch(value)) {
-      return 'Include both letters and numbers.';
+    if (!_upperRegex.hasMatch(value) ||
+        !_lowerRegex.hasMatch(value) ||
+        !_digitRegex.hasMatch(value) ||
+        !_specialRegex.hasMatch(value)) {
+      return 'Use uppercase, lowercase, number, and special character.';
     }
     return null;
   }
@@ -84,15 +92,31 @@ class AuthValidators {
     return null;
   }
 
+  static String? validateOptionalPhotoUrl(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    if (value != trimmed) {
+      return 'URL cannot start or end with spaces.';
+    }
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty) {
+      return 'Enter a valid http:// or https:// image URL.';
+    }
+    return null;
+  }
+
   static PasswordStrength evaluatePasswordStrength(String password) {
     if (password.isEmpty) return PasswordStrength.empty;
 
     var score = 0;
     if (password.length >= 8) score++;
-    if (password.length >= 12) score++;
-    if (_letterRegex.hasMatch(password) && _digitRegex.hasMatch(password)) {
+    if (_upperRegex.hasMatch(password) && _lowerRegex.hasMatch(password)) {
       score++;
     }
+    if (_digitRegex.hasMatch(password)) score++;
     if (_specialRegex.hasMatch(password)) score++;
 
     return switch (score) {

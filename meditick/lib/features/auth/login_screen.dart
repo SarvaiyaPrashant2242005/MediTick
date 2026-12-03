@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/utils/auth_validators.dart';
+import 'package:meditick/core/widgets/blur_validated_field.dart';
 import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/providers/auth_provider.dart';
 
@@ -68,7 +69,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final isGuest = authState.isGuest;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Back',
@@ -195,7 +196,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              TextFormField(
+                              BlurValidatedField(
                                 controller: _emailCtrl,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
@@ -208,7 +209,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 validator: AuthValidators.validateEmail,
                               ),
                               const SizedBox(height: 16),
-                              TextFormField(
+                              BlurValidatedField(
                                 controller: _passwordCtrl,
                                 obscureText: _obscurePassword,
                                 textInputAction: TextInputAction.done,

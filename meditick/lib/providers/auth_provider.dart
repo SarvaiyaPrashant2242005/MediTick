@@ -234,10 +234,11 @@ class AuthController extends Notifier<AuthState> {
       }
 
       final now = DateTime.now().toUtc();
+      final normalizedEmail = (user.email ?? email).trim().toLowerCase();
       final profile = UserProfile(
         uid: user.uid,
         fullName: fullName.trim(),
-        email: user.email ?? email.trim(),
+        email: normalizedEmail,
         photoUrl: user.photoUrl,
         isAnonymous: false,
         createdAt: user.createdAt ?? now,
@@ -421,6 +422,19 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> sendPasswordResetEmail(String email) async {
     await ref.read(authServiceProvider).sendPasswordResetEmail(email);
+  }
+
+  Future<void> sendEmailVerification() async {
+    await ref.read(authServiceProvider).sendEmailVerification();
+  }
+
+  Future<bool> refreshEmailVerificationStatus() async {
+    final refreshed = await ref.read(authServiceProvider).reloadCurrentUser();
+    if (refreshed != null) {
+      state = state.copyWith(user: refreshed);
+      return refreshed.emailVerified;
+    }
+    return state.user?.emailVerified ?? false;
   }
 
   Future<bool> updateProfile({

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/utils/auth_validators.dart';
+import 'package:meditick/core/widgets/blur_validated_field.dart';
 import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/services/auth_service.dart';
@@ -18,12 +19,15 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
+  static const int _maxResendAttempts = 3;
+
   final _formKey = GlobalKey<FormState>();
   final _emailCtrl = TextEditingController();
   bool _sending = false;
   bool _sent = false;
   String? _error;
   int _cooldownSeconds = 0;
+  int _attempts = 0;
   Timer? _cooldownTimer;
 
   @override
@@ -52,7 +56,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _sendReset() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_cooldownSeconds > 0 || _sending) return;
+    if (_cooldownSeconds > 0 || _sending || _attempts >= _maxResendAttempts) {
+      return;
+    }
 
     setState(() {
       _sending = true;
@@ -64,17 +70,14 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           .read(authControllerProvider.notifier)
           .sendPasswordResetEmail(_emailCtrl.text);
       if (mounted) {
-        setState(() => _sent = true);
+        setState(() {
+          _sent = true;
+          _attempts++;
+        });
         _startCooldown();
       }
     } on AuthException catch (e) {
-      // Do not reveal account existence on user-not-found.
-      if (e.code == 'user-not-found') {
-        if (mounted) {
-          setState(() => _sent = true);
-          _startCooldown();
-        }
-      } else if (mounted) {
+      if (mounted) {
         setState(() => _error = e.message);
       }
     } finally {
@@ -84,8 +87,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final emailValid = AuthValidators.validateEmail(_emailCtrl.text) == null;
+    final limitReached = _attempts >= _maxResendAttempts;
+    final canSubmit =
+        emailValid && !_sending && _cooldownSeconds == 0 && !limitReached;
+
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
@@ -182,9 +190,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            TextFormField(
+                            BlurValidatedField(
                               controller: _emailCtrl,
                               keyboardType: TextInputType.emailAddress,
+                              onChanged: (_) => setState(() {}),
                               decoration: const InputDecoration(
                                 labelText: 'Email Address',
                                 hintText: 'you@example.com',
@@ -192,11 +201,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                               ),
                               validator: AuthValidators.validateEmail,
                             ),
+                            if (limitReached) ...[
+                              const SizedBox(height: 10),
+                              Text(
+                                'Maximum reset link attempts reached for this session. Please check your inbox/spam or try again later.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.orange.shade800,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 18),
                             FilledButton(
-                              onPressed: (_sending || _cooldownSeconds > 0)
-                                  ? null
-                                  : _sendReset,
+                              onPressed: canSubmit ? _sendReset : null,
                               child: _sending
                                   ? const SizedBox(
                                       width: 20,
@@ -207,7 +224,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                                       ),
                                     )
                                   : Text(
-                                      _cooldownSeconds > 0
+                                      limitReached
+                                          ? 'Attempt Limit Reached'
+                                          : _cooldownSeconds > 0
                                           ? 'Resend in ${_cooldownSeconds}s'
                                           : (_sent
                                                 ? 'Resend Reset Email'

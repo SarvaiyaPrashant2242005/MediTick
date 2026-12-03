@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:meditick/core/constants/hive_boxes.dart';
 import 'package:meditick/core/utils/id_generator.dart';
@@ -25,24 +27,27 @@ class DatabaseService {
       _hive.box<dynamic>(HiveBoxes.notificationMeta);
   Box<dynamic> get appMetaBox => _hive.box<dynamic>(HiveBoxes.appMeta);
 
-  Future<void> init({String? testPath}) async {
+  Future<void> init({String? testPath, bool inMemory = false}) async {
     if (_initialized) return;
 
-    if (testPath != null) {
-      _hive.init(testPath);
-    } else {
-      await Hive.initFlutter();
+    if (!inMemory) {
+      if (testPath != null) {
+        _hive.init(testPath);
+      } else {
+        await Hive.initFlutter();
+      }
     }
 
     _registerAdapters();
 
+    final emptyBytes = inMemory ? Uint8List(0) : null;
     await Future.wait([
-      _hive.openBox<Medicine>(HiveBoxes.medicines),
-      _hive.openBox<DoseRecord>(HiveBoxes.doseRecords),
-      _hive.openBox<AppSettings>(HiveBoxes.settings),
-      _hive.openBox<SyncOperation>(HiveBoxes.syncQueue),
-      _hive.openBox<dynamic>(HiveBoxes.notificationMeta),
-      _hive.openBox<dynamic>(HiveBoxes.appMeta),
+      _hive.openBox<Medicine>(HiveBoxes.medicines, bytes: emptyBytes),
+      _hive.openBox<DoseRecord>(HiveBoxes.doseRecords, bytes: emptyBytes),
+      _hive.openBox<AppSettings>(HiveBoxes.settings, bytes: emptyBytes),
+      _hive.openBox<SyncOperation>(HiveBoxes.syncQueue, bytes: emptyBytes),
+      _hive.openBox<dynamic>(HiveBoxes.notificationMeta, bytes: emptyBytes),
+      _hive.openBox<dynamic>(HiveBoxes.appMeta, bytes: emptyBytes),
     ]);
 
     if (!settingsBox.containsKey(HiveBoxes.settingsKey)) {

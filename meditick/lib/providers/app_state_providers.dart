@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meditick/models/app_settings.dart';
 import 'package:meditick/models/dose_record.dart';
@@ -58,6 +59,32 @@ class NavigationTabNotifier extends Notifier<int> {
   int build() => 0;
 
   void setTab(int index) => state = index;
+}
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
+    final name = ref.read(settingsRepositoryProvider).themeModeName;
+    return switch (name) {
+      'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
+    };
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    state = mode;
+    final modeName = switch (mode) {
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+      ThemeMode.light => 'light',
+    };
+    await ref.read(settingsRepositoryProvider).setThemeModeName(modeName);
+  }
 }
 
 final authUserProvider = StreamProvider<AuthUserInfo?>((ref) {
@@ -310,6 +337,15 @@ class MediTickActionsController {
 
   Future<void> setFcmEnabled(bool enabled) async {
     await _ref.read(firebaseMessagingServiceProvider).setFcmEnabled(enabled);
+    _triggerNonBlockingSync();
+  }
+
+  Future<void> resetSettingsToDefaults() async {
+    await _ref.read(settingsRepositoryProvider).resetPreferencesToDefaults();
+    await _ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.light);
+    await _ref
+        .read(notificationServiceProvider)
+        .reconcileReminders(forceRescheduleAll: true);
     _triggerNonBlockingSync();
   }
 

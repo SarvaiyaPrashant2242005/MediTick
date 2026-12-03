@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:meditick/services/firebase_service.dart';
 
@@ -8,6 +10,7 @@ class AuthUserInfo {
     this.email,
     this.displayName,
     this.photoUrl,
+    this.emailVerified = true,
     this.createdAt,
   });
 
@@ -16,6 +19,7 @@ class AuthUserInfo {
   final String? email;
   final String? displayName;
   final String? photoUrl;
+  final bool emailVerified;
   final DateTime? createdAt;
 }
 
@@ -50,6 +54,7 @@ class AuthService {
       email: user.email,
       displayName: user.displayName,
       photoUrl: user.photoURL,
+      emailVerified: user.isAnonymous || user.emailVerified,
       createdAt: user.metadata.creationTime?.toUtc(),
     );
   }
@@ -138,9 +143,10 @@ class AuthService {
       );
     }
 
+    final normalizedEmail = email.trim().toLowerCase();
     try {
       final result = await auth.createUserWithEmailAndPassword(
-        email: email.trim(),
+        email: normalizedEmail,
         password: password,
       );
       final user = result.user;
@@ -151,6 +157,9 @@ class AuthService {
         );
       }
       await user.updateDisplayName(fullName.trim());
+      if (!user.emailVerified) {
+        unawaited(user.sendEmailVerification().catchError((_) {}));
+      }
       await user.reload();
       return _mapUser(auth.currentUser ?? user)!;
     } on FirebaseAuthException catch (e) {
@@ -182,14 +191,18 @@ class AuthService {
       );
     }
 
+    final normalizedEmail = email.trim().toLowerCase();
     try {
       final cred = EmailAuthProvider.credential(
-        email: email.trim(),
+        email: normalizedEmail,
         password: password,
       );
       final result = await current.linkWithCredential(cred);
       final user = result.user ?? current;
       await user.updateDisplayName(fullName.trim());
+      if (!user.emailVerified) {
+        unawaited(user.sendEmailVerification().catchError((_) {}));
+      }
       await user.reload();
       return _mapUser(auth.currentUser ?? user)!;
     } on FirebaseAuthException catch (e) {
@@ -231,7 +244,7 @@ class AuthService {
 
     try {
       final result = await auth.signInWithEmailAndPassword(
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password: password,
       );
       return _mapUser(result.user);
@@ -250,7 +263,29 @@ class AuthService {
     }
 
     try {
-      await auth.sendPasswordResetEmail(email: email.trim());
+      await auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
+    } on FirebaseAuthException catch (e) {
+      throw mapFirebaseAuthException(e);
+    }
+  }
+
+  Future<void> sendEmailVerification() async {
+    final user = _auth?.currentUser;
+    if (user == null || user.isAnonymous || user.emailVerified) return;
+    try {
+      await user.sendEmailVerification();
+    } on FirebaseAuthException catch (e) {
+      throw mapFirebaseAuthException(e);
+    }
+  }
+
+  Future<AuthUserInfo?> reloadCurrentUser() async {
+    final auth = _auth;
+    final user = auth?.currentUser;
+    if (auth == null || user == null) return null;
+    try {
+      await user.reload();
+      return _mapUser(auth.currentUser ?? user);
     } on FirebaseAuthException catch (e) {
       throw mapFirebaseAuthException(e);
     }
@@ -329,18 +364,21 @@ class AuthService {
   static AuthException mapFirebaseAuthException(FirebaseAuthException e) {
     final message = switch (e.code) {
       'invalid-email' => 'Please enter a valid email address.',
-      'user-not-found' ||
-      'wrong-password' ||
-      'invalid-credential' => 'The email or password you entered is incorrect.',
+      'user-not-found' =>
+        'Account with this email is not registered yet. Please create an account first.',
+      'wrong-password' =>
+        'Incorrect password. Please try again or use Forgot Password.',
+      'invalid-credential' =>
+        'Incorrect email or password, or no account exists with this email. Please verify or register.',
       'email-already-in-use' || 'credential-already-in-use' =>
         'An account with this email address already exists.',
       'weak-password' =>
-        'Please choose a stronger password (at least 8 characters with letters and numbers).',
+        'Please choose a stronger password (at least 8 chars with uppercase, lowercase, number, and symbol).',
       'user-disabled' =>
         'This account has been disabled. Please contact support.',
       'too-many-requests' =>
         'Too many attempts. Please wait a moment and try again.',
-      'network-request-failed' =>
+      'network-request-failed' || 'timeout' || 'unavailable' =>
         'Network error. Please check your internet connection and try again.',
       'requires-recent-login' =>
         'For your security, please enter your password again to continue.',
@@ -348,8 +386,6 @@ class AuthService {
         'This sign-in method is currently not enabled.',
       'internal-error'
           when (e.message ?? '').contains('CONFIGURATION_NOT_FOUND') =>
-        'Firebase Authentication is not fully configured yet. Please enable Email/Password & Anonymous sign-in in Firebase Console and register your Android SHA-1 key.',
-      'internal-error' when (e.message ?? '').contains('CONFIGURATION_NOT_FOUND') =>
         'Firebase Authentication is not fully configured yet. Please enable Email/Password & Anonymous sign-in in Firebase Console and register your Android SHA-1 key.',
       _ => e.message ?? 'Authentication failed. Please try again.',
     };

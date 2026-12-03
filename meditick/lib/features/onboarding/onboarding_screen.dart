@@ -124,239 +124,255 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final isLastPage = _currentPage == _pages.length - 1;
 
-    return Scaffold(
-      backgroundColor: AppTheme.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                children: [
-                  Hero(
-                    tag: 'meditick-brand-badge',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          MediTickBrandLogo(size: 36, borderRadius: 10),
-                          SizedBox(width: 8),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'MediTick',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                  color: AppTheme.darkGreen,
-                                ),
-                              ),
-                              Text(
-                                'Stay on Time. Stay Consistent.',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.secondaryText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: _completing ? null : _finishOnboarding,
-                    child: const Text('Skip'),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                itemCount: _pages.length,
-                onPageChanged: (index) => setState(() => _currentPage = index),
-                itemBuilder: (context, index) {
-                  final page = _pages[index];
-                  return LayoutBuilder(
-                    builder: (context, constraints) {
-                      return SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const SizedBox(height: 12),
-                              TweenAnimationBuilder<double>(
-                                key: ValueKey('illus_$index'),
-                                tween: Tween(
-                                  begin: reduceMotion ? 1.0 : 0.92,
-                                  end: 1.0,
-                                ),
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 420),
-                                curve: Curves.easeOutBack,
-                                builder: (context, scale, child) {
-                                  return Transform.scale(
-                                    scale: scale,
-                                    child: child,
-                                  );
-                                },
-                                child: _buildIllustration(index),
-                              ),
-                              const SizedBox(height: 28),
-                              AnimatedOpacity(
-                                opacity: 1.0,
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 320),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.lightGreen,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    page.badge,
-                                    style: const TextStyle(
-                                      color: AppTheme.darkGreen,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
+    return PopScope(
+      canPop: _currentPage == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentPage > 0) {
+          _previousPage();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+                child: Row(
+                  children: [
+                    Hero(
+                      tag: 'meditick-brand-badge',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            MediTickBrandLogo(size: 36, borderRadius: 10),
+                            SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'MediTick',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                    color: AppTheme.darkGreen,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 14),
-                              TweenAnimationBuilder<double>(
-                                key: ValueKey('title_$index'),
-                                tween: Tween(
-                                  begin: reduceMotion ? 0.0 : 14.0,
-                                  end: 0.0,
-                                ),
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 350),
-                                curve: Curves.easeOutCubic,
-                                builder: (context, dy, child) {
-                                  return Transform.translate(
-                                    offset: Offset(0, dy),
-                                    child: child,
-                                  );
-                                },
-                                child: Text(
-                                  page.title,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium
-                                      ?.copyWith(fontSize: 26),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              TweenAnimationBuilder<double>(
-                                key: ValueKey('desc_$index'),
-                                tween: Tween(
-                                  begin: reduceMotion ? 0.0 : 20.0,
-                                  end: 0.0,
-                                ),
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 440),
-                                curve: Curves.easeOutCubic,
-                                builder: (context, dy, child) {
-                                  return Transform.translate(
-                                    offset: Offset(0, dy),
-                                    child: child,
-                                  );
-                                },
-                                child: Text(
-                                  page.subtitle,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    height: 1.5,
+                                Text(
+                                  'Stay on Time. Stay Consistent.',
+                                  style: TextStyle(
+                                    fontSize: 11,
                                     color: AppTheme.secondaryText,
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 20),
-                            ],
-                          ),
+                              ],
+                            ),
+                          ],
                         ),
-                      );
-                    },
-                  );
-                },
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _completing ? null : _finishOnboarding,
+                      child: const Text('Skip'),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(_pages.length, (i) {
-                      final active = i == _currentPage;
-                      return AnimatedContainer(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 260),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        height: 8,
-                        width: active ? 26 : 8,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? AppTheme.primaryGreen
-                              : AppTheme.lightGreen,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      if (_currentPage > 0) ...[
-                        OutlinedButton(
-                          onPressed: _completing ? null : _previousPage,
-                          child: const Text('Back'),
-                        ),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: GestureDetector(
-                          onTapDown: (_) =>
-                              setState(() => _buttonPressed = true),
-                          onTapUp: (_) =>
-                              setState(() => _buttonPressed = false),
-                          onTapCancel: () =>
-                              setState(() => _buttonPressed = false),
-                          child: AnimatedScale(
-                            scale: (_buttonPressed && !reduceMotion) ? 0.97 : 1,
-                            duration: const Duration(milliseconds: 100),
-                            child: FilledButton(
-                              onPressed: _completing ? null : _nextPage,
-                              child: Text(isLastPage ? 'Get Started' : 'Next'),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: _pages.length,
+                  onPageChanged: (index) =>
+                      setState(() => _currentPage = index),
+                  itemBuilder: (context, index) {
+                    final page = _pages[index];
+                    return LayoutBuilder(
+                      builder: (context, constraints) {
+                        return SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const SizedBox(height: 12),
+                                TweenAnimationBuilder<double>(
+                                  key: ValueKey('illus_$index'),
+                                  tween: Tween(
+                                    begin: reduceMotion ? 1.0 : 0.92,
+                                    end: 1.0,
+                                  ),
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 420),
+                                  curve: Curves.easeOutBack,
+                                  builder: (context, scale, child) {
+                                    return Transform.scale(
+                                      scale: scale,
+                                      child: child,
+                                    );
+                                  },
+                                  child: _buildIllustration(index),
+                                ),
+                                const SizedBox(height: 28),
+                                AnimatedOpacity(
+                                  opacity: 1.0,
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 320),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.lightGreen,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      page.badge,
+                                      style: const TextStyle(
+                                        color: AppTheme.darkGreen,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                TweenAnimationBuilder<double>(
+                                  key: ValueKey('title_$index'),
+                                  tween: Tween(
+                                    begin: reduceMotion ? 0.0 : 14.0,
+                                    end: 0.0,
+                                  ),
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 350),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, dy, child) {
+                                    return Transform.translate(
+                                      offset: Offset(0, dy),
+                                      child: child,
+                                    );
+                                  },
+                                  child: Text(
+                                    page.title,
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineMedium
+                                        ?.copyWith(fontSize: 26),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                TweenAnimationBuilder<double>(
+                                  key: ValueKey('desc_$index'),
+                                  tween: Tween(
+                                    begin: reduceMotion ? 0.0 : 20.0,
+                                    end: 0.0,
+                                  ),
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 440),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, dy, child) {
+                                    return Transform.translate(
+                                      offset: Offset(0, dy),
+                                      child: child,
+                                    );
+                                  },
+                                  child: Text(
+                                    page.subtitle,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      height: 1.5,
+                                      color: AppTheme.secondaryText,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_pages.length, (i) {
+                        final active = i == _currentPage;
+                        return AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 260),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          height: 8,
+                          width: active ? 26 : 8,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? AppTheme.primaryGreen
+                                : AppTheme.lightGreen,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        if (_currentPage > 0) ...[
+                          OutlinedButton(
+                            onPressed: _completing ? null : _previousPage,
+                            child: const Text('Back'),
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: GestureDetector(
+                            onTapDown: (_) =>
+                                setState(() => _buttonPressed = true),
+                            onTapUp: (_) =>
+                                setState(() => _buttonPressed = false),
+                            onTapCancel: () =>
+                                setState(() => _buttonPressed = false),
+                            child: AnimatedScale(
+                              scale: (_buttonPressed && !reduceMotion)
+                                  ? 0.97
+                                  : 1,
+                              duration: const Duration(milliseconds: 100),
+                              child: FilledButton(
+                                onPressed: _completing ? null : _nextPage,
+                                child: Text(
+                                  isLastPage ? 'Get Started' : 'Next',
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

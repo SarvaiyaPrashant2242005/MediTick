@@ -36,6 +36,65 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _confirmResetSettings(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reset Settings?'),
+        content: const Text(
+          'This restores reminders, sound, vibration, cloud sync, and light theme to their default values without deleting your medicines.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await ref.read(mediTickControllerProvider).resetSettingsToDefaults();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Settings restored to defaults.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _requestLocalPermissionsWithGuidance(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final controller = ref.read(mediTickControllerProvider);
+    await controller.requestLocalNotificationPermissions();
+    final updated = await ref.refresh(notificationPermissionProvider.future);
+    if (context.mounted && !updated.notificationsGranted) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Enable Notifications in System Settings'),
+          content: const Text(
+            'Notification permissions are currently blocked or denied by the system. Open your device Settings > Apps > MediTick > Notifications to enable medicine reminders.',
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Got It'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(settingsProvider);
@@ -49,6 +108,7 @@ class SettingsScreen extends ConsumerWidget {
     final permStatus = ref.watch(notificationPermissionProvider).asData?.value;
     final messagingState = ref.watch(messagingStateProvider).asData?.value;
     final authState = ref.watch(authControllerProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final controller = ref.read(mediTickControllerProvider);
 
     if (settings == null) {
@@ -252,11 +312,64 @@ class SettingsScreen extends ConsumerWidget {
                               'Exact Alarms: ${permStatus.exactAlarmsGranted ? 'Granted' : 'Fallback'}',
                   ),
                   trailing: TextButton(
-                    onPressed: controller.requestLocalNotificationPermissions,
+                    onPressed: () =>
+                        _requestLocalPermissionsWithGuidance(context, ref),
                     child: const Text('Grant'),
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          const _SectionHeader('Appearance & Preferences'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'App Theme',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<ThemeMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        icon: Icon(Icons.light_mode_outlined),
+                        label: Text('Light'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        icon: Icon(Icons.dark_mode_outlined),
+                        label: Text('Dark'),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        icon: Icon(Icons.brightness_auto_outlined),
+                        label: Text('Auto'),
+                      ),
+                    ],
+                    selected: {themeMode},
+                    onSelectionChanged: (modes) {
+                      ref
+                          .read(themeModeProvider.notifier)
+                          .setThemeMode(modes.first);
+                    },
+                  ),
+                  const Divider(height: 24),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.restore_rounded),
+                    title: const Text('Reset Settings'),
+                    subtitle: const Text(
+                      'Restore default reminder, sync, and theme preferences',
+                    ),
+                    onTap: () => _confirmResetSettings(context, ref),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -308,7 +421,7 @@ class _SectionHeader extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: AppTheme.darkGreen,
+          color: Theme.of(context).colorScheme.primary,
           letterSpacing: 0.3,
         ),
       ),

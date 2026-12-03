@@ -29,6 +29,49 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
   DateTime? _endDate;
   late int _colorValue;
   bool _saving = false;
+  bool _saved = false;
+
+  bool get _hasUnsavedChanges {
+    if (_saved) return false;
+    final m = widget.existing;
+    if (m == null) {
+      return _nameCtrl.text.trim().isNotEmpty ||
+          _dosageCtrl.text.trim() != '1' ||
+          _instructionsCtrl.text.trim().isNotEmpty ||
+          _unit != 'tablet' ||
+          _frequency != MedicineFrequency.daily;
+    }
+    return _nameCtrl.text != m.name ||
+        _dosageCtrl.text != m.dosage ||
+        _instructionsCtrl.text != (m.instructions ?? '') ||
+        _unit != m.unit ||
+        _frequency != m.frequency ||
+        _colorValue != m.colorValue;
+  }
+
+  Future<bool> _confirmDiscard() async {
+    if (!_hasUnsavedChanges) return true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Discard Unsaved Changes?'),
+        content: const Text(
+          'Your medicine changes have not been saved. Discard and go back?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Keep Editing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    return discard == true;
+  }
 
   static const _units = ['tablet', 'capsule', 'ml', 'drops', 'puff', 'mg'];
   static const _colors = [
@@ -151,6 +194,7 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
       }
 
       if (mounted) {
+        _saved = true;
         Navigator.of(context).pop(true);
       }
     } finally {
@@ -161,183 +205,203 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(isEdit ? 'Edit Medicine' : 'Add Medicine')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _nameCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Medicine Name',
-                hintText: 'e.g., Metformin',
-              ),
-              textCapitalization: TextCapitalization.words,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _dosageCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Dosage',
-                      hintText: 'e.g., 500 mg or 1',
-                    ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Enter dosage' : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _units.contains(_unit) ? _unit : _units.first,
-                    decoration: const InputDecoration(labelText: 'Unit'),
-                    items: _units
-                        .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _unit = v);
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _instructionsCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Instructions (optional)',
-                hintText: 'e.g., Take after food',
-              ),
-              maxLines: 2,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<MedicineFrequency>(
-              initialValue: _frequency,
-              decoration: const InputDecoration(
-                labelText: 'Schedule Frequency',
-              ),
-              items: MedicineFrequency.values
-                  .map((f) => DropdownMenuItem(value: f, child: Text(f.label)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => _frequency = v);
-              },
-            ),
-            if (_frequency == MedicineFrequency.specificDays) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 6,
-                children: _weekdayLabels.entries.map((entry) {
-                  final selected = _weekdays.contains(entry.key);
-                  return FilterChip(
-                    label: Text(entry.value),
-                    selected: selected,
-                    onSelected: (val) {
-                      setState(() {
-                        if (val) {
-                          _weekdays.add(entry.key);
-                        } else {
-                          _weekdays.remove(entry.key);
-                        }
-                      });
-                    },
-                  );
-                }).toList(),
-              ),
-            ],
-            if (_frequency == MedicineFrequency.everyXDays) ...[
-              const SizedBox(height: 12),
+    return PopScope(
+      canPop: _saved || !_hasUnsavedChanges,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        if (await _confirmDiscard()) {
+          navigator.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(isEdit ? 'Edit Medicine' : 'Add Medicine')),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
               TextFormField(
-                controller: _intervalCtrl,
-                keyboardType: TextInputType.number,
+                controller: _nameCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'Repeat every N days',
+                  labelText: 'Medicine Name',
+                  hintText: 'e.g., Metformin',
                 ),
-                validator: (v) {
-                  final parsed = int.tryParse(v ?? '');
-                  if (parsed == null || parsed < 1) {
-                    return 'Enter a number >= 1';
-                  }
-                  return null;
-                },
+                textCapitalization: TextCapitalization.words,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
               ),
-            ],
-            if (_frequency != MedicineFrequency.asNeeded) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Reminder Times',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                  ),
-                  TextButton.icon(
-                    onPressed: _pickTime,
-                    icon: const Icon(Icons.add_alarm),
-                    label: const Text('Add Time'),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: _scheduleTimes.map((time) {
-                  return InputChip(
-                    label: Text(time),
-                    onDeleted: _scheduleTimes.length > 1
-                        ? () => setState(() => _scheduleTimes.remove(time))
-                        : null,
-                  );
-                }).toList(),
-              ),
-            ],
-            const SizedBox(height: 16),
-            const Text(
-              'Tag Color',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: _colors.map((c) {
-                final selected = c == _colorValue;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _colorValue = c),
-                    child: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: Color(c),
-                      child: selected
-                          ? const Icon(
-                              Icons.check,
-                              size: 16,
-                              color: Colors.white,
-                            )
+                  Expanded(
+                    child: TextFormField(
+                      controller: _dosageCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Dosage',
+                        hintText: 'e.g., 500 mg or 1',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter dosage'
                           : null,
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: _saving ? null : _save,
-              icon: _saving
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _units.contains(_unit)
+                          ? _unit
+                          : _units.first,
+                      decoration: const InputDecoration(labelText: 'Unit'),
+                      items: _units
+                          .map(
+                            (u) => DropdownMenuItem(value: u, child: Text(u)),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _unit = v);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _instructionsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Instructions (optional)',
+                  hintText: 'e.g., Take after food',
+                ),
+                maxLines: 2,
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<MedicineFrequency>(
+                initialValue: _frequency,
+                decoration: const InputDecoration(
+                  labelText: 'Schedule Frequency',
+                ),
+                items: MedicineFrequency.values
+                    .map(
+                      (f) => DropdownMenuItem(value: f, child: Text(f.label)),
                     )
-                  : const Icon(Icons.save_outlined),
-              label: Text(isEdit ? 'Save Changes' : 'Save Medicine'),
-            ),
-          ],
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _frequency = v);
+                },
+              ),
+              if (_frequency == MedicineFrequency.specificDays) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  children: _weekdayLabels.entries.map((entry) {
+                    final selected = _weekdays.contains(entry.key);
+                    return FilterChip(
+                      label: Text(entry.value),
+                      selected: selected,
+                      onSelected: (val) {
+                        setState(() {
+                          if (val) {
+                            _weekdays.add(entry.key);
+                          } else {
+                            _weekdays.remove(entry.key);
+                          }
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+              ],
+              if (_frequency == MedicineFrequency.everyXDays) ...[
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _intervalCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Repeat every N days',
+                  ),
+                  validator: (v) {
+                    final parsed = int.tryParse(v ?? '');
+                    if (parsed == null || parsed < 1) {
+                      return 'Enter a number >= 1';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+              if (_frequency != MedicineFrequency.asNeeded) ...[
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Reminder Times',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _pickTime,
+                      icon: const Icon(Icons.add_alarm),
+                      label: const Text('Add Time'),
+                    ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: _scheduleTimes.map((time) {
+                    return InputChip(
+                      label: Text(time),
+                      onDeleted: _scheduleTimes.length > 1
+                          ? () => setState(() => _scheduleTimes.remove(time))
+                          : null,
+                    );
+                  }).toList(),
+                ),
+              ],
+              const SizedBox(height: 16),
+              const Text(
+                'Tag Color',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: _colors.map((c) {
+                  final selected = c == _colorValue;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: GestureDetector(
+                      onTap: () => setState(() => _colorValue = c),
+                      child: CircleAvatar(
+                        radius: 16,
+                        backgroundColor: Color(c),
+                        child: selected
+                            ? const Icon(
+                                Icons.check,
+                                size: 16,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 28),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(isEdit ? 'Save Changes' : 'Save Medicine'),
+              ),
+            ],
+          ),
         ),
       ),
     );

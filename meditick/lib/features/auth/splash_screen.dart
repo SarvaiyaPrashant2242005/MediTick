@@ -42,8 +42,11 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
+    final subColor =
+        Theme.of(context).textTheme.bodySmall?.color ?? AppTheme.secondaryText;
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: scaffoldBg,
       body: SafeArea(
         child: Center(
           child: FadeTransition(
@@ -54,10 +57,10 @@ class _SplashScreenState extends State<SplashScreen>
               scale: reduceMotion
                   ? const AlwaysStoppedAnimation(1.0)
                   : _scaleAnimation,
-              child: const Column(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Hero(
+                  const Hero(
                     tag: 'meditick-brand-badge',
                     child: MediTickBrandLogo(
                       size: 96,
@@ -65,26 +68,22 @@ class _SplashScreenState extends State<SplashScreen>
                       withShadow: true,
                     ),
                   ),
-                  SizedBox(height: 20),
+                  const SizedBox(height: 20),
                   Text(
                     'MediTick',
-                    style: TextStyle(
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontSize: 30,
                       fontWeight: FontWeight.w800,
-                      color: AppTheme.darkGreen,
                       letterSpacing: -0.5,
                     ),
                   ),
-                  SizedBox(height: 6),
+                  const SizedBox(height: 6),
                   Text(
                     'Stay on Time. Stay Consistent.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: AppTheme.secondaryText,
-                    ),
+                    style: TextStyle(fontSize: 14, color: subColor),
                   ),
-                  SizedBox(height: 28),
-                  SizedBox(
+                  const SizedBox(height: 28),
+                  const SizedBox(
                     width: 24,
                     height: 24,
                     child: CircularProgressIndicator(

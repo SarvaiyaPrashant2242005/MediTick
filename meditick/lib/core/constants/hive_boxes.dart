@@ -15,4 +15,5 @@ class HiveBoxes {
   static const String activeAccountUidKey = 'active_account_uid';
   static const String pendingGuestMergeKey = 'pending_guest_merge';
   static const String passwordResetSentAtKey = 'password_reset_sent_at';
+  static const String themeModeKey = 'app_theme_mode';
 }

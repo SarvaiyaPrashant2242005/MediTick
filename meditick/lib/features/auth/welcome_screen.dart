@@ -34,7 +34,7 @@ class WelcomeScreen extends ConsumerWidget {
     final isBusy = authState.isBusy;
 
     return Scaffold(
-      backgroundColor: AppTheme.background,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
