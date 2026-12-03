@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -287,7 +288,7 @@ class NotificationService {
     await _tz.init();
 
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/launcher_icon',
+      '@drawable/ic_notification',
     );
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
@@ -770,6 +771,9 @@ class NotificationService {
         channelId,
         channelName,
         channelDescription: 'Scheduled medicine dose alerts',
+        icon: '@drawable/ic_notification',
+        largeIcon: const DrawableResourceAndroidBitmap('@mipmap/launcher_icon'),
+        color: const Color(0xFF0D9488),
         importance: settings.soundEnabled || settings.vibrationEnabled
             ? Importance.max
             : Importance.defaultImportance,

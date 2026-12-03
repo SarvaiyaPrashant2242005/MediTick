@@ -128,12 +128,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   void _navigateBack(bool isGuestUpgrade) {
-    ref.read(authControllerProvider.notifier).clearError();
-    if (context.canPop()) {
+    FocusScope.of(context).unfocus();
+    final canPopRoute = context.canPop() || Navigator.of(context).canPop();
+    if (canPopRoute) {
       context.pop();
     } else {
       context.go(isGuestUpgrade ? '/home' : '/welcome');
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(authControllerProvider.notifier).clearError();
+      }
+    });
   }
 
   @override
@@ -148,7 +154,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: isBusy ? null : () => _navigateBack(isGuestUpgrade),
+          onPressed: () => _navigateBack(isGuestUpgrade),
         ),
         title: Text(
           isGuestUpgrade ? 'Upgrade Guest Account' : 'Create Account',

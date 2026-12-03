@@ -53,13 +53,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _navigateBack() {
-    ref.read(authControllerProvider.notifier).clearError();
-    if (context.canPop()) {
+    FocusScope.of(context).unfocus();
+    final canPopRoute = context.canPop() || Navigator.of(context).canPop();
+    if (canPopRoute) {
       context.pop();
     } else {
       final isGuest = ref.read(authControllerProvider).isGuest;
       context.go(isGuest ? '/home' : '/welcome');
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(authControllerProvider.notifier).clearError();
+      }
+    });
   }
 
   @override
@@ -74,7 +80,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: isBusy ? null : _navigateBack,
+          onPressed: _navigateBack,
         ),
         title: const Text('Sign In'),
       ),

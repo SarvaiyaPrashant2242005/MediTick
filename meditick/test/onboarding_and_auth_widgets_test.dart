@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:meditick/core/routing/app_router.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/features/auth/forgot_password_screen.dart';
@@ -389,6 +390,10 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
 
         expect(find.text('Dr. Jane'), findsOneWidget);
+        expect(find.text('Test Reminder (5s)'), findsNothing);
+        await tester.scrollUntilVisible(find.text('Sign Out'), 200);
+        final signOutText = tester.widget<Text>(find.text('Sign Out'));
+        expect(signOutText.style?.color, AppTheme.errorRed);
         await tester.tap(find.text('Sign Out'));
         await tester.pump();
         expect(find.text('Sign Out?'), findsOneWidget);
@@ -670,6 +675,92 @@ void main() {
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(Duration.zero);
+      },
+    );
+
+    testWidgets(
+      'RegisterScreen AppBar Back returns cleanly to Welcome via GoRouter',
+      timeout: const Timeout(Duration(seconds: 15)),
+      (tester) async {
+        await tester.runAsync(() => db.close());
+        final memDb = DatabaseService();
+        await tester.runAsync(() => memDb.init(inMemory: true));
+
+        final container = ProviderContainer(
+          overrides: [
+            databaseServiceProvider.overrideWithValue(memDb),
+            timezoneServiceProvider.overrideWithValue(
+              TimezoneService(timezoneNameLoader: () async => 'UTC'),
+            ),
+            firebaseServiceProvider.overrideWithValue(FirebaseService()),
+            connectivityServiceProvider.overrideWithValue(
+              MutableConnectivityService(status: ConnectionStatus.offline),
+            ),
+            authControllerProvider.overrideWith(
+              () => _FixedAuthController(
+                const AuthState(
+                  status: AuthStatus.error,
+                  errorMessage: 'Sample error',
+                ),
+              ),
+            ),
+            notificationServiceProvider.overrideWith((ref) {
+              return NotificationService(
+                databaseService: memDb,
+                timezoneService: ref.read(timezoneServiceProvider),
+                medicineRepository: ref.read(medicineRepositoryProvider),
+                doseRepository: ref.read(doseRepositoryProvider),
+                settingsRepository: ref.read(settingsRepositoryProvider),
+                gateway: _NoopNotifGateway(),
+              );
+            }),
+          ],
+        );
+        await container
+            .read(settingsRepositoryProvider)
+            .setOnboardingCompleted(true);
+        final router = container.read(appRouterProvider);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              theme: AppTheme.light(),
+              routerConfig: router,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Welcome to MediTick'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Create an Account'));
+        await tester.tap(find.text('Create an Account'));
+        await tester.pumpAndSettle();
+        expect(find.text('Join MediTick'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.text('Welcome to MediTick'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Continue with Email'));
+        await tester.tap(find.text('Continue with Email'));
+        await tester.pumpAndSettle();
+        expect(find.text('Welcome back'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Create an Account'));
+        await tester.tap(find.text('Create an Account'));
+        await tester.pumpAndSettle();
+        expect(find.text('Join MediTick'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pumpAndSettle();
+        expect(find.text('Welcome to MediTick'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        container.dispose();
+        await tester.runAsync(() => memDb.close());
       },
     );
   });

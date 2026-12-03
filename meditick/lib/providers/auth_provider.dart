@@ -299,6 +299,12 @@ class AuthController extends Notifier<AuthState> {
         );
       }
       return false;
+    } catch (e) {
+      state = state.copyWith(
+        status: wasGuest ? AuthStatus.guest : AuthStatus.error,
+        errorMessage: e.toString(),
+      );
+      return false;
     }
   }
 
@@ -359,6 +365,12 @@ class AuthController extends Notifier<AuthState> {
         status: wasGuest ? AuthStatus.guest : AuthStatus.error,
         errorCode: e.code,
         errorMessage: e.message,
+      );
+      return false;
+    } catch (e) {
+      state = state.copyWith(
+        status: wasGuest ? AuthStatus.guest : AuthStatus.error,
+        errorMessage: e.toString(),
       );
       return false;
     }
@@ -570,6 +582,16 @@ class AuthController extends Notifier<AuthState> {
   }
 
   void clearError() {
-    state = state.copyWith(clearError: true);
+    if (state.errorMessage == null &&
+        state.errorCode == null &&
+        state.status != AuthStatus.error) {
+      return;
+    }
+    state = state.copyWith(
+      status: state.status == AuthStatus.error
+          ? AuthStatus.unauthenticated
+          : null,
+      clearError: true,
+    );
   }
 }

@@ -182,45 +182,28 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ] else
             Card(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: isDark
-                          ? const Color(0xFF1F3027)
-                          : AppTheme.lightGreen,
-                      child: Icon(
-                        Icons.verified_user_rounded,
-                        color: accentGreen,
-                      ),
-                    ),
-                    title: Text(
-                      authState.profile?.fullName ?? 'MediTick User',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      authState.profile?.email ??
-                          authState.user?.email ??
-                          'Signed in',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: TextButton(
-                      onPressed: () => context.push('/profile'),
-                      child: const Text('Manage'),
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.logout_rounded),
-                    title: const Text('Sign Out'),
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    onTap: () => _confirmSignOut(context, ref),
-                  ),
-                ],
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: isDark
+                      ? const Color(0xFF1F3027)
+                      : AppTheme.lightGreen,
+                  child: Icon(Icons.verified_user_rounded, color: accentGreen),
+                ),
+                title: Text(
+                  authState.profile?.fullName ?? 'MediTick User',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  authState.profile?.email ??
+                      authState.user?.email ??
+                      'Signed in',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: TextButton(
+                  onPressed: () => context.push('/profile'),
+                  child: const Text('Manage'),
+                ),
               ),
             ),
           const SizedBox(height: 20),
@@ -326,33 +309,6 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () =>
                       _requestLocalPermissionsWithGuidance(context, ref),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.timer_outlined),
-                  title: const Text('Test Reminder (5s)'),
-                  subtitle: const Text(
-                    'Verify Mark Taken, Snooze, and Skip alerts',
-                  ),
-                  trailing: TextButton(
-                    onPressed: settings.localRemindersEnabled
-                        ? () async {
-                            final ok = await controller.scheduleTestReminder();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    ok
-                                        ? 'Test reminder scheduled — wait 5 seconds.'
-                                        : 'Unable to schedule test reminder. Check permissions.',
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                        : null,
-                    child: const Text('Send'),
-                  ),
-                ),
               ],
             ),
           ),
@@ -454,6 +410,29 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _confirmResetSettings(context, ref),
             ),
           ),
+          if (!authState.isGuest) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: Icon(
+                  Icons.logout_rounded,
+                  color: isDark ? Colors.red.shade300 : AppTheme.errorRed,
+                ),
+                title: Text(
+                  'Sign Out',
+                  style: TextStyle(
+                    color: isDark ? Colors.red.shade300 : AppTheme.errorRed,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: isDark ? Colors.red.shade300 : AppTheme.errorRed,
+                ),
+                onTap: () => _confirmSignOut(context, ref),
+              ),
+            ),
+          ],
         ],
       ),
     );
