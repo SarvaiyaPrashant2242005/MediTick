@@ -354,6 +354,10 @@ class MediTickActionsController {
     _ref.invalidate(notificationPermissionProvider);
   }
 
+  Future<bool> scheduleTestReminder() {
+    return _ref.read(notificationServiceProvider).scheduleTestReminder();
+  }
+
   Future<void> requestFcmPermission() async {
     await _ref.read(firebaseMessagingServiceProvider).requestPermission();
     _ref.invalidate(notificationPermissionProvider);

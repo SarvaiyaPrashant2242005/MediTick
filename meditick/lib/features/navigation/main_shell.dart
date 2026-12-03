@@ -46,6 +46,28 @@ class _MainShellState extends ConsumerState<MainShell>
         });
       }
     }, fireImmediately: true);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_ensureNotificationPermissionsOnFirstLaunch());
+    });
+  }
+
+  Future<void> _ensureNotificationPermissionsOnFirstLaunch() async {
+    if (!mounted) return;
+    try {
+      final settingsRepo = ref.read(settingsRepositoryProvider);
+      if (settingsRepo.wasNotificationPrompted) return;
+      await settingsRepo.setNotificationPrompted(true);
+
+      final notifService = ref.read(notificationServiceProvider);
+      final status = await notifService.getPermissionStatus();
+      if (!status.notificationsGranted || !status.exactAlarmsGranted) {
+        await notifService.requestPermissions(
+          requestExactAlarms: !status.exactAlarmsGranted,
+        );
+        ref.invalidate(notificationPermissionProvider);
+      }
+    } catch (_) {}
   }
 
   Future<void> _promptGuestMerge() async {

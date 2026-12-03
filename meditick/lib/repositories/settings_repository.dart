@@ -202,4 +202,11 @@ class SettingsRepository {
       await _db.appMetaBox.put(HiveBoxes.draftMedicineKey, draft);
     }
   }
+
+  bool get wasNotificationPrompted =>
+      (_db.appMetaBox.get(HiveBoxes.notifPromptedKey) as bool?) ?? false;
+
+  Future<void> setNotificationPrompted(bool prompted) async {
+    await _db.appMetaBox.put(HiveBoxes.notifPromptedKey, prompted);
+  }
 }

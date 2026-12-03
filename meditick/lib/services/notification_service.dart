@@ -337,6 +337,7 @@ class NotificationService {
         description: 'Scheduled medicine dose alerts with sound and vibration',
         importance: Importance.max,
         playSound: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
         enableVibration: true,
         vibrationPattern: Int64List.fromList([0, 350, 200, 350]),
       ),
@@ -354,6 +355,7 @@ class NotificationService {
         description: 'Scheduled medicine dose alerts with sound only',
         importance: Importance.high,
         playSound: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
         enableVibration: false,
       ),
       const AndroidNotificationChannel(
@@ -488,7 +490,7 @@ class NotificationService {
     final snoozeAt = DateTime.now().toUtc().add(duration);
     final snoozeId = stableNotificationId('snooze_${dose.id}');
     final payload = NotificationPayload(
-      type: 'dose_reminder',
+      type: 'dose_snooze',
       medicineId: dose.medicineId,
       doseId: dose.id,
       route: '/dashboard',
@@ -518,11 +520,11 @@ class NotificationService {
     final pending = await _safePendingRequests();
 
     if (!settings.localRemindersEnabled) {
-      // Cancel scheduled reminder notifications without touching schedules/history.
+      // Cancel scheduled reminder and snooze notifications without touching schedules/history.
       final idsToCancel = <int>{...trackedIds};
       for (final req in pending) {
         final parsed = NotificationPayload.tryParse(req.payload);
-        if (parsed?.type == 'dose_reminder') {
+        if (parsed?.type == 'dose_reminder' || parsed?.type == 'dose_snooze') {
           idsToCancel.add(req.id);
         }
       }
@@ -534,13 +536,18 @@ class NotificationService {
     }
 
     final activeMedicines = _medicineRepo.getActiveMedicines();
+    final startOfTodayLocal = DateTime(
+      currentLocal.year,
+      currentLocal.month,
+      currentLocal.day,
+    );
     final horizonLocal = currentLocal.add(
       const Duration(days: AppConstants.scheduleHorizonDays),
     );
 
     await _doseRepo.reconcileScheduleWindow(
       activeMedicines: activeMedicines,
-      fromLocal: currentLocal,
+      fromLocal: startOfTodayLocal,
       toLocal: horizonLocal,
       now: currentUtc,
     );
@@ -558,17 +565,28 @@ class NotificationService {
     }
 
     final pendingReminderIds = <int>{};
+    final obsoleteSnoozeIds = <int>{};
     for (final req in pending) {
       final parsed = NotificationPayload.tryParse(req.payload);
       if (parsed?.type == 'dose_reminder') {
         pendingReminderIds.add(req.id);
+      } else if (parsed?.type == 'dose_snooze') {
+        final snoozedDose = parsed?.doseId == null
+            ? null
+            : _doseRepo.getById(parsed!.doseId!);
+        if (snoozedDose == null ||
+            snoozedDose.status != DoseStatus.scheduled ||
+            !activeIds.contains(snoozedDose.medicineId)) {
+          obsoleteSnoozeIds.add(req.id);
+        }
       }
     }
 
-    // Cancel any obsolete or orphaned reminder notifications.
+    // Cancel any obsolete or orphaned reminder/snooze notifications.
     final obsoleteIds = <int>{
       ...trackedIds.where((id) => !desiredById.containsKey(id)),
       ...pendingReminderIds.where((id) => !desiredById.containsKey(id)),
+      ...obsoleteSnoozeIds,
     };
     for (final id in obsoleteIds) {
       await _gateway.cancel(id: id);
@@ -651,6 +669,28 @@ class NotificationService {
     );
   }
 
+  /// Schedules a 5-second diagnostic reminder so users can verify on-time
+  /// notification + exact alarm delivery on their device.
+  Future<bool> scheduleTestReminder({
+    Duration delay = const Duration(seconds: 5),
+  }) async {
+    final settings = _settingsRepo.getSettings();
+    final id = stableNotificationId('meditick_test_reminder');
+    await _gateway.cancel(id: id);
+    final payload = const NotificationPayload(
+      type: 'test_reminder',
+      route: '/dashboard',
+    ).toJsonString();
+    return _scheduleSafe(
+      id: id,
+      title: 'MediTick Test Reminder',
+      body: 'Scheduled local reminders are working on time.',
+      scheduledUtc: DateTime.now().toUtc().add(delay),
+      details: _reminderNotificationDetails(settings),
+      payload: payload,
+    );
+  }
+
   Future<bool> _scheduleSafe({
     required int id,
     required String title,
@@ -659,7 +699,15 @@ class NotificationService {
     required NotificationDetails details,
     required String payload,
   }) async {
-    final tzDate = _tz.toLocalTz(scheduledUtc);
+    final nowTz = _tz.nowLocal();
+    var tzDate = _tz.toLocalTz(scheduledUtc);
+    if (!tzDate.isAfter(nowTz)) {
+      final secondsPast = nowTz.difference(tzDate).inSeconds;
+      if (secondsPast > 5) {
+        return false;
+      }
+      tzDate = nowTz.add(const Duration(seconds: 2));
+    }
     final canExact = await _gateway.canScheduleExactNotifications() ?? false;
     final primaryMode = canExact
         ? AndroidScheduleMode.exactAllowWhileIdle
@@ -698,27 +746,40 @@ class NotificationService {
   }
 
   NotificationDetails _reminderNotificationDetails(AppSettings settings) {
-    final channelId = switch ((
+    final (channelId, channelName) = switch ((
       settings.soundEnabled,
       settings.vibrationEnabled,
     )) {
-      (true, true) => AppConstants.reminderChannelId,
-      (false, true) => AppConstants.reminderChannelSilentId,
-      (true, false) => AppConstants.reminderChannelNoVibrateId,
-      (false, false) => AppConstants.reminderChannelQuietId,
+      (true, true) => (AppConstants.reminderChannelId, 'Medicine Reminders'),
+      (false, true) => (
+        AppConstants.reminderChannelSilentId,
+        'Medicine Reminders (Silent)',
+      ),
+      (true, false) => (
+        AppConstants.reminderChannelNoVibrateId,
+        'Medicine Reminders (No Vibration)',
+      ),
+      (false, false) => (
+        AppConstants.reminderChannelQuietId,
+        'Medicine Reminders (Quiet)',
+      ),
     };
 
     return NotificationDetails(
       android: AndroidNotificationDetails(
         channelId,
-        'Medicine Reminders',
+        channelName,
         channelDescription: 'Scheduled medicine dose alerts',
         importance: settings.soundEnabled || settings.vibrationEnabled
             ? Importance.max
             : Importance.defaultImportance,
-        priority: Priority.high,
+        priority: settings.soundEnabled || settings.vibrationEnabled
+            ? Priority.max
+            : Priority.defaultPriority,
         playSound: settings.soundEnabled,
         enableVibration: settings.vibrationEnabled,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        visibility: NotificationVisibility.public,
         category: AndroidNotificationCategory.reminder,
         actions: const [
           AndroidNotificationAction(

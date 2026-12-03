@@ -6,8 +6,12 @@ import 'package:meditick/app.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/providers/service_providers.dart';
-import 'package:meditick/services/boot_recovery.dart';
+import 'package:meditick/services/boot_recovery.dart' as boot;
 import 'package:meditick/services/database_service.dart';
+
+/// Exposed in root library so Android BootRecoveryReceiver resolves reliably.
+@pragma('vm:entry-point')
+Future<void> onBootReconcileEntrypoint() => boot.onBootReconcileEntrypoint();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +46,7 @@ void _launchApp(DatabaseService databaseService) {
       await container.read(timezoneServiceProvider).init();
       final notificationService = container.read(notificationServiceProvider);
       await notificationService.initialize(
-        backgroundCallback: onDidReceiveBackgroundNotificationResponse,
+        backgroundCallback: boot.onDidReceiveBackgroundNotificationResponse,
       );
       await notificationService.reconcileReminders();
 

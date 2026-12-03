@@ -62,6 +62,7 @@ class BootRecoveryReceiver : BroadcastReceiver() {
 
                 val entrypoint = DartExecutor.DartEntrypoint(
                     loader.findAppBundlePath(),
+                    "package:meditick/services/boot_recovery.dart",
                     "onBootReconcileEntrypoint"
                 )
                 flutterEngine.dartExecutor.executeDartEntrypoint(entrypoint)

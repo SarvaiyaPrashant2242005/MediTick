@@ -131,11 +131,21 @@ class Medicine {
     while (!cursor.isAfter(lastDay)) {
       if (!cursor.isBefore(startLocal) &&
           (endLocal == null || !cursor.isAfter(endLocal))) {
+        final cursorUtcDate = DateTime.utc(
+          cursor.year,
+          cursor.month,
+          cursor.day,
+        );
+        final startUtcDate = DateTime.utc(
+          startLocal.year,
+          startLocal.month,
+          startLocal.day,
+        );
         final matchesDay = switch (frequency) {
           MedicineFrequency.daily => true,
           MedicineFrequency.specificDays => weekdays.contains(cursor.weekday),
           MedicineFrequency.everyXDays =>
-            cursor.difference(startLocal).inDays % safeInterval == 0,
+            cursorUtcDate.difference(startUtcDate).inDays % safeInterval == 0,
           MedicineFrequency.asNeeded => false,
         };
 

@@ -18,4 +18,5 @@ class HiveBoxes {
   static const String themeModeKey = 'app_theme_mode';
   static const String profilePhotoPrefix = 'profile_photo_b64_';
   static const String draftMedicineKey = 'draft_medicine_form';
+  static const String notifPromptedKey = 'notification_permission_prompted';
 }

@@ -26,6 +26,10 @@ class DashboardScreen extends ConsumerWidget {
         .toList();
     final stats = ref.watch(adherenceStatsProvider);
     final syncState = ref.watch(syncStateProvider).asData?.value;
+    final permStatus = ref.watch(notificationPermissionProvider).asData?.value;
+    final hasScheduledMeds = activeMeds.any(
+      (m) => m.frequency != MedicineFrequency.asNeeded,
+    );
     final authState = ref.watch(authControllerProvider);
     final controller = ref.read(mediTickControllerProvider);
     final localeTag = Localizations.maybeLocaleOf(context)?.toLanguageTag();
@@ -83,6 +87,49 @@ class DashboardScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
+                  if (hasScheduledMeds &&
+                      permStatus != null &&
+                      (!permStatus.notificationsGranted ||
+                          !permStatus.exactAlarmsGranted)) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.notifications_off_outlined,
+                            size: 20,
+                            color: Colors.red.shade800,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              !permStatus.notificationsGranted
+                                  ? 'Notification permission is off — reminders will not appear.'
+                                  : 'Exact alarms are restricted — reminders may arrive late.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.red.shade900,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed:
+                                controller.requestLocalNotificationPermissions,
+                            child: const Text('Enable'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   if (syncState?.syncError != null &&
                       !(syncState!.syncError!.toLowerCase().contains(
                         'offline',

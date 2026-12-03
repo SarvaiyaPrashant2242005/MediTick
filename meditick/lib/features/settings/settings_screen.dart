@@ -318,6 +318,33 @@ class SettingsScreen extends ConsumerWidget {
                     child: const Text('Grant'),
                   ),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Test Scheduled Reminder (5s)'),
+                  subtitle: const Text(
+                    'Schedules an exact 5-second test alert with Mark Taken, Snooze & Skip actions',
+                  ),
+                  trailing: TextButton(
+                    onPressed: settings.localRemindersEnabled
+                        ? () async {
+                            final ok = await controller.scheduleTestReminder();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? 'Test reminder scheduled — wait 5 seconds.'
+                                        : 'Unable to schedule test reminder. Check permissions.',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        : null,
+                    child: const Text('Test'),
+                  ),
+                ),
               ],
             ),
           ),
