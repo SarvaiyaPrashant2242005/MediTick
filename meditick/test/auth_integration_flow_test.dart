@@ -62,19 +62,15 @@ void main() {
   });
 
   tearDown(() async {
-    debugPrint('TEARDOWN 1: connectivity.dispose');
     await connectivity.dispose();
-    debugPrint('TEARDOWN 2: db.close (${db.isInitialized})');
     if (db.isInitialized) {
       await db.close();
     }
-    debugPrint('TEARDOWN 3: delete tempDir');
     try {
       if (await tempDir.exists()) {
         await tempDir.delete(recursive: true);
       }
     } catch (_) {}
-    debugPrint('TEARDOWN 4: done');
   });
 
   ProviderContainer createContainer(DatabaseService activeDb) {
@@ -106,8 +102,11 @@ void main() {
     'Scenario 1: Fresh install -> Onboarding Skip -> Continue as Guest -> Dashboard',
     timeout: const Timeout(Duration(seconds: 20)),
     (tester) async {
-      debugPrint('S1 step 1');
-      final container = createContainer(db);
+      await tester.runAsync(() => db.close());
+      final memDb = DatabaseService();
+      await tester.runAsync(() => memDb.init(inMemory: true));
+      connectivity.status = ConnectionStatus.offline;
+      final container = createContainer(memDb);
       await tester.runAsync(
         () =>
             container.read(authControllerProvider.notifier).initializeSession(),
@@ -122,7 +121,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      debugPrint('S1 step 2: onboarding');
       // Fresh install starts at Onboarding
       expect(find.text('Your Health Routine, Simplified.'), findsOneWidget);
 
@@ -134,7 +132,6 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      debugPrint('S1 step 3: welcome');
       expect(find.text('Welcome to MediTick'), findsOneWidget);
 
       // Scroll to & tap Continue as Guest -> Dashboard
@@ -155,11 +152,9 @@ void main() {
       }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      debugPrint('S1 step 4: dashboard');
       expect(container.read(authControllerProvider).status, AuthStatus.guest);
       expect(find.text('Today'), findsOneWidget);
 
-      debugPrint('S1 step 5: drain background sync');
       for (var i = 0; i < 20; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -169,15 +164,11 @@ void main() {
           break;
         }
       }
-      debugPrint('S1 step 6: unmount');
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 50));
-      debugPrint('S1 step 7: dispose');
       container.dispose();
       await tester.pump(const Duration(milliseconds: 50));
-      debugPrint('S1 step 7b: runAsync db.close');
-      await tester.runAsync(() => db.close());
-      debugPrint('S1 step 8: test body done');
+      await memDb.close();
     },
   );
 

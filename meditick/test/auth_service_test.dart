@@ -191,8 +191,14 @@ class StatefulFakeAuthService implements AuthService {
 
   @override
   Future<void> sendPasswordResetEmail(String email) async {
-    lastPasswordResetEmail = email.trim();
+    lastPasswordResetEmail = email.trim().toLowerCase();
   }
+
+  @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<AuthUserInfo?> reloadCurrentUser() async => _current;
 
   @override
   Future<AuthUserInfo?> updateProfile({
@@ -236,9 +242,11 @@ void main() {
     test('validates full name, email, password, and strength accurately', () {
       expect(AuthValidators.validateFullName(' '), isNotNull);
       expect(AuthValidators.validateFullName(' A '), isNotNull);
-      expect(AuthValidators.validateFullName('  Jane Doe  '), isNull);
+      expect(AuthValidators.validateFullName('  Jane Doe  '), isNotNull);
+      expect(AuthValidators.validateFullName('Jane Doe'), isNull);
 
       expect(AuthValidators.validateEmail('not-an-email'), isNotNull);
+      expect(AuthValidators.validateEmail(' jane@meditick.app'), isNotNull);
       expect(AuthValidators.validateEmail('jane@meditick.app'), isNull);
 
       expect(AuthValidators.validateRegistrationPassword('short1'), isNotNull);
@@ -252,6 +260,10 @@ void main() {
       );
       expect(
         AuthValidators.validateRegistrationPassword('MediTick2026'),
+        isNotNull,
+      );
+      expect(
+        AuthValidators.validateRegistrationPassword('MediTick2026!'),
         isNull,
       );
       expect(
@@ -259,8 +271,14 @@ void main() {
         PasswordStrength.strong,
       );
       expect(
-        AuthValidators.validateConfirmPassword('Diff1234', 'MediTick2026'),
+        AuthValidators.validateConfirmPassword('Diff1234!', 'MediTick2026!'),
         isNotNull,
+      );
+      expect(AuthValidators.validateOptionalPhotoUrl(''), isNull);
+      expect(AuthValidators.validateOptionalPhotoUrl('ftp://bad'), isNotNull);
+      expect(
+        AuthValidators.validateOptionalPhotoUrl('https://meditick.app/a.png'),
+        isNull,
       );
     });
 
@@ -278,8 +296,12 @@ void main() {
         fb.FirebaseAuthException(code: 'user-disabled'),
       );
 
+      final notFound = AuthService.mapFirebaseAuthException(
+        fb.FirebaseAuthException(code: 'user-not-found'),
+      );
       expect(invalid.message, contains('valid email'));
-      expect(wrong.message, contains('incorrect'));
+      expect(wrong.message.toLowerCase(), contains('incorrect'));
+      expect(notFound.message, contains('not registered yet'));
       expect(network.message, contains('Network error'));
       expect(disabled.message, contains('disabled'));
     });

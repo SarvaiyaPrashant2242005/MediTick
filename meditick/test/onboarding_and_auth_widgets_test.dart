@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hive/hive.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/features/auth/forgot_password_screen.dart';
@@ -17,6 +16,7 @@ import 'package:meditick/features/profile/profile_screen.dart';
 import 'package:meditick/features/settings/settings_screen.dart';
 import 'package:meditick/models/auth_state.dart';
 import 'package:meditick/models/user_profile.dart';
+import 'package:meditick/providers/app_state_providers.dart';
 import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/providers/service_providers.dart';
 import 'package:meditick/services/connectivity_service.dart';
@@ -262,11 +262,14 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text('Send Reset Link'));
-      await tester.pump();
-      expect(find.text('Email address is required.'), findsOneWidget);
+      // Empty field keeps Submit button disabled
+      final submitBtnEmpty = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Send Reset Link'),
+      );
+      expect(submitBtnEmpty.onPressed, isNull);
 
       await tester.enterText(find.byType(TextFormField), 'user@meditick.app');
+      await tester.pump();
       await tester.tap(find.text('Send Reset Link'));
       await tester.pump();
 
@@ -284,12 +287,11 @@ void main() {
     setUp(() async {
       tempDir = await Directory.systemTemp.createTemp('meditick_prof_w_');
       db = DatabaseService();
-      await db.init(testPath: tempDir.path);
+      await db.init(inMemory: true);
     });
 
     tearDown(() async {
       await db.close();
-      await Hive.deleteFromDisk();
       if (await tempDir.exists()) {
         await tempDir.delete(recursive: true);
       }
@@ -388,6 +390,99 @@ void main() {
         await tester.tap(find.text('Sign Out'));
         await tester.pump();
         expect(find.text('Sign Out?'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+      },
+    );
+
+    testWidgets(
+      'SettingsScreen switches theme mode and confirms Reset Settings',
+      timeout: const Timeout(Duration(seconds: 15)),
+      (tester) async {
+        final now = DateTime.utc(2026, 12, 2);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseServiceProvider.overrideWithValue(db),
+              timezoneServiceProvider.overrideWithValue(
+                TimezoneService(timezoneNameLoader: () async => 'UTC'),
+              ),
+              firebaseServiceProvider.overrideWithValue(FirebaseService()),
+              connectivityServiceProvider.overrideWithValue(
+                MutableConnectivityService(status: ConnectionStatus.offline),
+              ),
+              authControllerProvider.overrideWith(
+                () => _FixedAuthController(
+                  AuthState(
+                    status: AuthStatus.authenticated,
+                    profile: UserProfile(
+                      uid: 'u1',
+                      fullName: 'Dr. Jane',
+                      email: 'jane@meditick.app',
+                      isAnonymous: false,
+                      createdAt: now,
+                      updatedAt: now,
+                    ),
+                  ),
+                ),
+              ),
+              notificationServiceProvider.overrideWith((ref) {
+                return NotificationService(
+                  databaseService: db,
+                  timezoneService: ref.read(timezoneServiceProvider),
+                  medicineRepository: ref.read(medicineRepositoryProvider),
+                  doseRepository: ref.read(doseRepositoryProvider),
+                  settingsRepository: ref.read(settingsRepositoryProvider),
+                  gateway: _NoopNotifGateway(),
+                );
+              }),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              darkTheme: AppTheme.dark(),
+              home: const SettingsScreen(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SettingsScreen)),
+        );
+
+        await tester.scrollUntilVisible(find.text('Dark'), 200);
+        await tester.tap(find.text('Dark'));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+        expect(container.read(themeModeProvider), ThemeMode.dark);
+
+        await tester.scrollUntilVisible(find.text('Reset Settings'), 200);
+        await tester.tap(find.text('Reset Settings'));
+        await tester.pump();
+        expect(find.text('Reset Settings?'), findsOneWidget);
+
+        await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
+        for (
+          var i = 0;
+          i < 20 && container.read(themeModeProvider) != ThemeMode.light;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+        }
+        for (var i = 0; i < 6; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 30)),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        expect(container.read(themeModeProvider), ThemeMode.light);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(Duration.zero);

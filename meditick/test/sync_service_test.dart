@@ -195,6 +195,12 @@ class FakeAuthService implements AuthService {
   Future<void> sendPasswordResetEmail(String email) async {}
 
   @override
+  Future<void> sendEmailVerification() async {}
+
+  @override
+  Future<AuthUserInfo?> reloadCurrentUser() async => currentUser;
+
+  @override
   Future<AuthUserInfo?> updateProfile({
     String? fullName,
     String? photoUrl,
