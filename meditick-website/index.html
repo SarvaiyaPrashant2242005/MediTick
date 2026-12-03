@@ -140,19 +140,116 @@ nav{height:76px;display:flex;align-items:center;justify-content:space-between}
 .guide-tab{border:1px solid var(--border);background:var(--bg);color:var(--text);padding:11px 18px;border-radius:30px;font:700 13px 'DM Sans';cursor:pointer;transition:.25s}
 .guide-tab:hover{border-color:var(--primary);color:var(--primary)}
 .guide-tab.on{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 8px 18px rgba(21,128,61,.22)}
-.guide-panel{display:none;background:var(--bg);border:1px solid var(--border);border-radius:26px;padding:30px}
-.guide-panel.on{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start;animation:fadeIn .35s ease}
+.guide-stage{display:grid;grid-template-columns:1.12fr .88fr;gap:30px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:28px;padding:28px}
+.guide-panel{display:none}
+.guide-panel.on{display:block;animation:fadeIn .35s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.guide-list{display:grid;gap:14px}
-.guide-item{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px}
+.guide-list{display:grid;gap:12px}
+.guide-item{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--border);border-radius:16px;padding:15px;transition:border-color .25s,box-shadow .25s,transform .25s}
+.guide-item:hover{border-color:#9dd6ae;transform:translateY(-2px);box-shadow:0 10px 22px rgba(15,61,34,.06)}
 .guide-num{width:32px;height:32px;flex:none;border-radius:10px;background:var(--light);color:var(--dark);display:grid;place-items:center;font:800 14px 'Plus Jakarta Sans'}
 .guide-item h4{font-size:15px;margin-bottom:4px;font-family:'Plus Jakarta Sans'}
-.guide-item p{font-size:13.5px;color:var(--muted);line-height:1.65}
-.guide-side{background:#fff;border:1px solid var(--border);border-radius:20px;padding:22px}
-.guide-side h4{font-size:16px;margin-bottom:12px;font-family:'Plus Jakarta Sans';display:flex;align-items:center;gap:8px}
-.guide-tips{list-style:none;display:grid;gap:10px;font-size:13.5px;color:var(--muted);line-height:1.6}
+.guide-item p{font-size:13.5px;color:var(--muted);line-height:1.6}
+.guide-side{background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px;margin-top:14px}
+.guide-side h4{font-size:15px;margin-bottom:10px;font-family:'Plus Jakarta Sans';display:flex;align-items:center;gap:8px}
+.guide-tips{list-style:none;display:grid;gap:8px;font-size:13px;color:var(--muted);line-height:1.55}
 .guide-tips li{display:flex;gap:8px;align-items:flex-start}
 .guide-tips li::before{content:"✓";color:var(--primary);font-weight:800}
+
+/* animated video-style mobile player */
+.gplayer{display:flex;flex-direction:column;align-items:center;gap:14px}
+.gphone-wrap{position:relative;perspective:1200px}
+.gphone-glow{position:absolute;inset:20px -15px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.28),transparent 68%);filter:blur(14px);pointer-events:none}
+.gphone{position:relative;width:276px;height:520px;background:linear-gradient(145deg,#2a3d31,#101a14);padding:10px;border-radius:40px;box-shadow:0 32px 60px rgba(15,61,34,.28),inset 0 0 0 2px #3c5245;transition:transform .4s ease}
+.gphone:hover{transform:translateY(-4px) rotateX(2deg)}
+.gscreen{position:relative;height:100%;border-radius:31px;background:#f7faf8;color:#14261b;padding:14px 13px 14px;overflow:hidden;display:flex;flex-direction:column;transition:background .6s,color .6s}
+.gscreen.dark{background:#0f1713;color:#ecfdf5}
+.greel{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px;z-index:4}
+.greel-seg{height:3.5px;border-radius:4px;background:rgba(20,38,27,.14);overflow:hidden;cursor:pointer}
+.gscreen.dark .greel-seg{background:rgba(236,253,245,.18)}
+.greel-fill{height:100%;width:0%;background:var(--green);border-radius:4px}
+.greel-seg.done .greel-fill{width:100%}
+.gstatusbar{display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:700;opacity:.7;margin-bottom:8px;padding:0 2px}
+.gscene{display:none;flex:1;flex-direction:column;gap:9px;position:relative}
+.gscene.on{display:flex;animation:sceneIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes sceneIn{from{opacity:0;transform:translateX(14px) scale(.98)}to{opacity:1;transform:none}}
+
+/* UI pieces inside simulated mobile scenes */
+.gapp-bar{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid rgba(0,0,0,.06)}
+.gscreen.dark .gapp-bar{border-color:rgba(255,255,255,.08)}
+.gapp-bar img{width:24px;height:24px;border-radius:7px}
+.gapp-bar b{font-size:13px;font-family:'Plus Jakarta Sans'}
+.ghero-box{background:linear-gradient(135deg,#0f3d22,#15803d);color:#fff;border-radius:16px;padding:13px;position:relative;overflow:hidden}
+.ghero-box h5{font-size:13.5px;font-family:'Plus Jakarta Sans';margin-bottom:3px}
+.ghero-box p{font-size:10.5px;color:#d1fae5;line-height:1.45}
+.gcta-pill{display:inline-flex;align-items:center;gap:6px;margin-top:9px;background:#fff;color:#0f3d22;font-size:10.5px;font-weight:800;padding:6px 11px;border-radius:10px;position:relative}
+.gperm-row{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e0ebe3;border-radius:12px;padding:9px 11px;font-size:11px;font-weight:600;opacity:0;transform:translateY(10px)}
+.gscene.on .gperm-row.p1{animation:popRow .45s .55s forwards}
+.gscene.on .gperm-row.p2{animation:popRow .45s 1.15s forwards}
+@keyframes popRow{to{opacity:1;transform:none}}
+.gtoggle{width:30px;height:17px;border-radius:20px;background:#cbd5e1;position:relative;transition:background .4s}
+.gtoggle::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .4s}
+.gscene.on .gtoggle{animation:toggleOn .4s 1.4s forwards}
+@keyframes toggleOn{to{background:#22c55e}}
+.gscene.on .gtoggle::after{animation:knobOn .4s 1.4s forwards}
+@keyframes knobOn{to{transform:translateX(13px)}}
+.gfinger{position:absolute;width:24px;height:24px;border-radius:50%;border:2px solid #22c55e;background:rgba(34,197,94,.22);pointer-events:none;opacity:0}
+.gscene.on .gfinger.f1{right:18px;bottom:10px;animation:tapLoop 2.2s .4s infinite}
+@keyframes tapLoop{0%{opacity:0;transform:scale(.5)}35%{opacity:1;transform:scale(1)}75%{opacity:0;transform:scale(1.65)}100%{opacity:0}}
+
+.gphoto-card{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e0ebe3;border-radius:14px;padding:10px;position:relative;overflow:hidden}
+.gcam-thumb{width:48px;height:48px;border-radius:12px;background:linear-gradient(145deg,#ccfbf1,#99f6e4);display:grid;place-items:center;font-size:22px;border:1.5px solid #0d9488;position:relative}
+.gscene.on .gcam-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:camFlash 2.6s .5s infinite}
+@keyframes camFlash{0%,75%,100%{opacity:0}82%{opacity:.95}92%{opacity:0}}
+.gfield{background:#fff;border:1px solid #e0ebe3;border-radius:11px;padding:8px 10px;font-size:10.5px;display:flex;justify-content:space-between;align-items:center}
+.gfield span{color:var(--muted);font-size:9.5px}
+.gtime-row{display:flex;flex-wrap:wrap;gap:6px}
+.gchip{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border-radius:10px;font-size:10.5px;font-weight:700;opacity:0;transform:scale(.85)}
+.gchip.am{background:#fef3c7;color:#b45309}
+.gchip.pm{background:#e0e7ff;color:#3730a3}
+.gscene.on .gchip.c1{animation:chipPop .4s .5s forwards}
+.gscene.on .gchip.c2{animation:chipPop .4s 1.05s forwards}
+@keyframes chipPop{to{opacity:1;transform:scale(1)}}
+.gsave-toast{margin-top:auto;background:#15803d;color:#fff;border-radius:12px;padding:9px 12px;font-size:11px;font-weight:700;text-align:center;opacity:0;transform:translateY(12px)}
+.gscene.on .gsave-toast{animation:popRow .45s 1.7s forwards}
+
+.gnotif{background:#16221c;color:#ecfdf5;border-radius:15px;padding:10px;border:1px solid #26382e;box-shadow:0 14px 26px rgba(0,0,0,.22);transform:translateY(-18px);opacity:0}
+.gscene.on .gnotif{animation:notifSlide .6s .2s forwards}
+@keyframes notifSlide{to{transform:none;opacity:1}}
+.gnotif-top{display:flex;align-items:center;gap:6px;font-size:9.5px;color:#86efac;font-weight:700;margin-bottom:4px}
+.gnotif-body{font-size:11px;font-weight:700}
+.gnotif-sub{font-size:9.5px;color:#a7f3d0;margin-bottom:7px}
+.gnotif-acts{display:flex;gap:10px;font-size:9.5px;font-weight:700;color:#4ade80}
+.gnotif-acts span.hl{background:rgba(74,222,128,.16);padding:2px 7px;border-radius:7px;animation:pulse 1.5s infinite}
+
+.gdose-card{background:#fff;border:1px solid #e0ebe3;border-left:4px solid #0d9488;border-radius:14px;padding:9px 10px;display:flex;align-items:center;gap:9px;margin-top:4px}
+.gdose-ic{width:38px;height:38px;border-radius:10px;background:#ecfdf5;display:grid;place-items:center;font-size:18px;flex:none}
+.gdose-meta{flex:1;min-width:0}
+.gdose-meta b{display:block;font-size:11.5px}
+.gdose-meta small{font-size:9.5px;color:var(--muted)}
+.gtake-btn{background:#15803d;color:#fff;border:0;border-radius:9px;padding:6px 9px;font-size:10px;font-weight:800;transition:.35s}
+.gscene.on .gtake-btn.auto{animation:btnDone .45s 2s forwards}
+@keyframes btnDone{to{background:#dcfce7;color:#0f3d22}}
+
+.gchart-card{background:rgba(255,255,255,.92);border:1px solid #e0ebe3;border-radius:15px;padding:11px;transition:background .6s,border-color .6s}
+.gscreen.dark .gchart-card{background:#16221c;border-color:#26382e}
+.gbars-mini{display:flex;align-items:flex-end;gap:6px;height:78px;margin-top:8px}
+.gbars-mini i{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#22c55e,#15803d);height:10%;transition:height .8s ease}
+.gscene.on .gbars-mini i:nth-child(1){animation:barH 1s .2s forwards;--h:85%}
+.gscene.on .gbars-mini i:nth-child(2){animation:barH 1s .3s forwards;--h:100%}
+.gscene.on .gbars-mini i:nth-child(3){animation:barH 1s .4s forwards;--h:70%}
+.gscene.on .gbars-mini i:nth-child(4){animation:barH 1s .5s forwards;--h:100%}
+.gscene.on .gbars-mini i:nth-child(5){animation:barH 1s .6s forwards;--h:92%}
+.gscene.on .gbars-mini i:nth-child(6){animation:barH 1s .7s forwards;--h:100%}
+.gscene.on .gbars-mini i:nth-child(7){animation:barH 1s .8s forwards;--h:96%}
+@keyframes barH{to{height:var(--h)}}
+.gtheme-pill{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.92);border:1px solid #e0ebe3;border-radius:12px;padding:9px 11px;font-size:10.5px;font-weight:700;transition:background .6s,border-color .6s}
+.gscreen.dark .gtheme-pill{background:#16221c;border-color:#26382e}
+.gcontrols{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:40px;padding:6px 10px;box-shadow:0 8px 20px rgba(15,61,34,.08)}
+.gctrl-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer;display:grid;place-items:center;font-weight:800;font-size:12px;transition:.2s}
+.gctrl-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.gctrl-lbl{font-size:12px;font-weight:700;color:var(--muted);padding:0 6px}
+
 .faq-wrap{max-width:860px;margin:46px auto 0;display:grid;gap:12px}
 .faq-wrap h3{text-align:center;font-size:22px;margin-bottom:8px}
 details.faq{background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:16px 20px;transition:border-color .2s}
@@ -209,7 +306,7 @@ nav{height:68px}
 .split{grid-template-columns:1fr;text-align:center}.split .tabs{justify-content:center}
 .chart{transform:none;max-width:560px;margin:0 auto;width:100%;text-align:left}
 .section{padding:75px 0}.sh{margin-bottom:42px}
-.guide-panel.on{grid-template-columns:1fr}
+.guide-stage{grid-template-columns:1fr;padding:22px}
 .steps{gap:22px}.steps::before{display:none}}
 @media(max-width:600px){
 .nav-dl{padding:11px 14px;font-size:13px}
@@ -225,7 +322,8 @@ nav{height:68px}
 .step .sn{width:56px;height:56px;margin:0;grid-row:span 2;font-size:19px}
 .section{padding:60px 0}
 .card{padding:24px}
-.guide-panel{padding:18px}
+.guide-stage{padding:16px}
+.gphone{width:258px;height:496px}
 .chart{padding:20px;border-radius:20px}.chart-top b{font-size:28px}.bars{height:150px;gap:6px}
 .cta{padding:56px 20px;border-radius:24px}.cta .btn{width:100%}
 .fi2{flex-direction:column;text-align:center}.fl{flex-wrap:wrap;justify-content:center}
@@ -319,83 +417,167 @@ footer{margin-top:40px}}
 </div></section>
 
 <section class="section white" id="guide"><div class="container">
-  <div class="sh reveal"><span>Complete User Guide</span><h2>How to use MediTick step by step</h2><p>From installing the Android APK to adding medicine photos, setting 12-hour schedules, and tracking every dose cleanly.</p></div>
-
-  <div class="steps" style="margin-bottom:46px">
-    <div class="step reveal"><div class="sn">1</div><h3>Install &amp; Start</h3><p>Download <strong>MediTick-v1.0.0.apk</strong>, allow installation on your Android device, and choose <strong>Continue as Guest</strong> (no sign-up needed) or create a free account.</p></div>
-    <div class="step reveal" style="--i:.12s"><div class="sn">2</div><h3>Add Medicine + Photo</h3><p>Open the <strong>Medicines</strong> tab, snap a photo using <strong>Camera</strong> or <strong>Gallery</strong>, pick your dosage &amp; instructions, and choose your custom <strong>12-hour reminder times</strong>.</p></div>
-    <div class="step reveal" style="--i:.24s"><div class="sn">3</div><h3>Take &amp; Track Daily</h3><p>Tap <strong>Take</strong> on the compact <strong>Today</strong> cards or directly from the Android reminder notification (<strong>Mark Taken</strong>, <strong>Snooze 15m</strong>, or <strong>Skip</strong>).</p></div>
-  </div>
+  <div class="sh reveal"><span>Interactive Video Walkthrough</span><h2>See how MediTick works on your phone</h2><p>Watch the animated mobile walkthrough or tap any step below to jump straight to that screen.</p></div>
 
   <div class="guide-tabs" role="tablist" aria-label="MediTick Guide Sections">
-    <button class="guide-tab on" type="button" data-g="install">1. Install &amp; Setup</button>
-    <button class="guide-tab" type="button" data-g="medicines">2. Adding Medicines &amp; Photos</button>
-    <button class="guide-tab" type="button" data-g="reminders">3. Daily Doses &amp; Alerts</button>
-    <button class="guide-tab" type="button" data-g="history">4. History, Theme &amp; Sync</button>
+    <button class="guide-tab on" type="button" data-g="0">1. Install &amp; Setup</button>
+    <button class="guide-tab" type="button" data-g="1">2. Medicine Photo &amp; 12h Times</button>
+    <button class="guide-tab" type="button" data-g="2">3. Alerts &amp; Compact Cards</button>
+    <button class="guide-tab" type="button" data-g="3">4. History, Dark Mode &amp; Sync</button>
   </div>
 
-  <div class="guide-panel on" id="g-install">
-    <div class="guide-list">
-      <div class="guide-item"><div class="guide-num">1</div><div><h4>Download &amp; Install the APK</h4><p>Tap <strong>Download MediTick v1.0.0</strong> above to save <code>MediTick-v1.0.0.apk</code>. Open it from your Downloads notification or File Manager and allow <strong>Install unknown apps</strong> if Android prompts you.</p></div></div>
-      <div class="guide-item"><div class="guide-num">2</div><div><h4>Skip Onboarding &amp; Pick How to Start</h4><p>On the Welcome screen, tap <strong>Continue as Guest</strong> to use MediTick 100% offline right away, or tap <strong>Create an Account</strong> / <strong>Sign In</strong> to back up your schedule to the cloud.</p></div></div>
-      <div class="guide-item"><div class="guide-num">3</div><div><h4>Allow Notifications &amp; Exact Alarms</h4><p>When prompted (or in <strong>Settings → Medicine Reminders → Permissions</strong>), grant <strong>Notifications</strong> and <strong>Alarms &amp; Reminders</strong> so your alerts trigger strictly on time even when your phone screen is off.</p></div></div>
-    </div>
-    <aside class="guide-side">
-      <h4>📱 Quick Setup Tips</h4>
-      <ul class="guide-tips">
-        <li>Guest data stays stored locally on your device and never gets wiped.</li>
-        <li>If you create an account later from <strong>Settings</strong> or <strong>Profile</strong>, your existing guest medicines and history merge automatically.</li>
-        <li>On Xiaomi, Realme, Vivo, or Samsung phones, disable battery optimization for MediTick if Android restricts background alarms.</li>
-      </ul>
-    </aside>
-  </div>
+  <div class="guide-stage reveal">
+    <div>
+      <div class="guide-panel on" id="gp-0">
+        <div class="guide-list">
+          <div class="guide-item"><div class="guide-num">1</div><div><h4>Download &amp; Install MediTick-v1.0.0.apk</h4><p>Tap <strong>Download MediTick v1.0.0</strong>, open <code>MediTick-v1.0.0.apk</code>, and allow <strong>Install unknown apps</strong> on Android.</p></div></div>
+          <div class="guide-item"><div class="guide-num">2</div><div><h4>Skip Onboarding &amp; Start as Guest or Sign In</h4><p>Choose <strong>Continue as Guest</strong> to start 100% offline immediately, or sign in for multi-device cloud backup.</p></div></div>
+          <div class="guide-item"><div class="guide-num">3</div><div><h4>Enable Notifications &amp; Exact Alarms</h4><p>Allow <strong>Notifications</strong> and <strong>Alarms &amp; Reminders</strong> so dose reminders ring strictly on time even when locked.</p></div></div>
+        </div>
+        <aside class="guide-side">
+          <h4>📱 Quick Setup Tips</h4>
+          <ul class="guide-tips">
+            <li>Guest medicines &amp; history stay saved offline and auto-merge if you create an account later.</li>
+            <li>On Xiaomi, Realme, Vivo, or Samsung devices, disable battery optimization for MediTick for rock-solid background alerts.</li>
+          </ul>
+        </aside>
+      </div>
 
-  <div class="guide-panel" id="g-medicines">
-    <div class="guide-list">
-      <div class="guide-item"><div class="guide-num">1</div><div><h4>Attach a Real Medicine Photo</h4><p>Inside <strong>Add Medicine</strong>, tap <strong>Camera</strong> to take a quick photo of the tablet strip or bottle, or tap <strong>Gallery</strong> to choose an existing picture. Tap any thumbnail on a card later to zoom in full screen.</p></div></div>
-      <div class="guide-item"><div class="guide-num">2</div><div><h4>Fill Dosage, Unit &amp; Meal Instructions</h4><p>Enter the medicine name, dosage amount, and unit (<code>tablet</code>, <code>capsule</code>, <code>ml</code>, <code>drops</code>, <code>puff</code>, <code>mg</code>), plus simple instructions like <em>After food</em> or <em>Before sleep</em>.</p></div></div>
-      <div class="guide-item"><div class="guide-num">3</div><div><h4>Set Flexible 12-Hour Times</h4><p>Pick your frequency (<em>Every day</em>, <em>Specific weekdays</em>, <em>Every N days</em>, or <em>As needed</em>) and add your <strong>AM/PM times</strong> via <strong>Add Time</strong> or quick presets. Tap any added time chip to edit it, or tap <strong>×</strong> to remove it.</p></div></div>
-    </div>
-    <aside class="guide-side">
-      <h4>👁️ Visual Cards for Everyone</h4>
-      <ul class="guide-tips">
-        <li>Every schedule time automatically displays a <strong>Morning (Sun)</strong>, <strong>Afternoon</strong>, <strong>Evening</strong>, or <strong>Night (Moon)</strong> icon so anyone can understand when to take it at a glance.</li>
-        <li>Use the top filter chips (<strong>All</strong>, <strong>Active</strong>, <strong>Paused</strong>) and the card toggle switch to pause temporary courses without losing history.</li>
-        <li>Pick distinct <strong>Tag Colors</strong> to separate blood pressure, diabetes, or vitamin medicines visually.</li>
-      </ul>
-    </aside>
-  </div>
+      <div class="guide-panel" id="gp-1">
+        <div class="guide-list">
+          <div class="guide-item"><div class="guide-num">1</div><div><h4>Snap a Medicine Photo (Camera or Gallery)</h4><p>Inside <strong>Add Medicine</strong>, capture the tablet strip or syrup bottle with <strong>Camera</strong> or choose from <strong>Gallery</strong>. Tap any thumbnail anytime to zoom full screen.</p></div></div>
+          <div class="guide-item"><div class="guide-num">2</div><div><h4>Set Dosage, Unit &amp; Meal Instructions</h4><p>Pick your unit (<code>tablet</code>, <code>capsule</code>, <code>ml</code>, <code>drops</code>, <code>puff</code>, <code>mg</code>) and add easy instructions like <em>After food</em> or <em>Before sleep</em>.</p></div></div>
+          <div class="guide-item"><div class="guide-num">3</div><div><h4>Pick 12-Hour Times — No Forced Default</h4><p>Add custom <strong>AM/PM times</strong> or tap quick presets. Tap any chip to edit it, or tap <strong>×</strong> to remove it anytime.</p></div></div>
+        </div>
+        <aside class="guide-side">
+          <h4>👁️ Visual Cards for Everyone</h4>
+          <ul class="guide-tips">
+            <li>Each timing shows a <strong>Morning (Sun)</strong>, <strong>Afternoon</strong>, <strong>Evening</strong>, or <strong>Night (Moon)</strong> icon so anyone recognizes it immediately.</li>
+            <li>Filter medicines by <strong>All</strong>, <strong>Active</strong>, or <strong>Paused</strong> and toggle schedules on/off in one tap.</li>
+          </ul>
+        </aside>
+      </div>
 
-  <div class="guide-panel" id="g-reminders">
-    <div class="guide-list">
-      <div class="guide-item"><div class="guide-num">1</div><div><h4>Act Directly From Notifications</h4><p>When a medicine reminder arrives, expand the notification to tap <strong>Mark Taken</strong>, <strong>Snooze 15m</strong> (reschedules a fresh reminder 15 minutes later), or <strong>Skip</strong> — no need to open the app first.</p></div></div>
-      <div class="guide-item"><div class="guide-num">2</div><div><h4>Use the Compact Today Screen</h4><p>On the <strong>Today</strong> tab, see every dose due today with its photo/icon, time-of-day badge, green <strong>Take</strong> button, and <strong>Skip</strong> button. Accidentally tapped one? Tap <strong>Undo</strong> immediately.</p></div></div>
-      <div class="guide-item"><div class="guide-num">3</div><div><h4>Log As-Needed Medicines</h4><p>Medicines set to <em>As needed</em> appear at the bottom of <strong>Today</strong> and on the <strong>Medicines</strong> tab with a one-tap <strong>Log Dose</strong> chip whenever you take one.</p></div></div>
-    </div>
-    <aside class="guide-side">
-      <h4>🔔 Notification Controls</h4>
-      <ul class="guide-tips">
-        <li>Customize <strong>Reminder Sound</strong> and <strong>Vibration</strong> anytime inside <strong>Settings → Medicine Reminders</strong>.</li>
-        <li>Reminders work completely offline and automatically reschedule if you reboot your phone or change timezones.</li>
-        <li>Need to adjust a schedule? Tap any medicine card or its time badge to edit it directly.</li>
-      </ul>
-    </aside>
-  </div>
+      <div class="guide-panel" id="gp-2">
+        <div class="guide-list">
+          <div class="guide-item"><div class="guide-num">1</div><div><h4>One-Tap Notification Actions</h4><p>Right from the Android notification shade, tap <strong>Mark Taken</strong>, <strong>Snooze 15m</strong>, or <strong>Skip</strong> without opening the app.</p></div></div>
+          <div class="guide-item"><div class="guide-num">2</div><div><h4>Compact Today &amp; Medicine Cards</h4><p>See the medicine photo/unit icon, Sun/Moon 12h pill, and green <strong>Take</strong> button in one clean compact row — with quick <strong>Undo</strong> if tapped by mistake.</p></div></div>
+          <div class="guide-item"><div class="guide-num">3</div><div><h4>Quick Log for As-Needed Medicines</h4><p>Medicines marked <em>As needed</em> show a one-tap <strong>Log Dose</strong> action on Today and Medicines screens.</p></div></div>
+        </div>
+        <aside class="guide-side">
+          <h4>🔔 Built to Never Miss</h4>
+          <ul class="guide-tips">
+            <li>Reminders work completely offline and automatically reschedule after phone reboots or timezone changes.</li>
+            <li>Tap any medicine card or 12h time badge to adjust times directly.</li>
+          </ul>
+        </aside>
+      </div>
 
-  <div class="guide-panel" id="g-history">
-    <div class="guide-list">
-      <div class="guide-item"><div class="guide-num">1</div><div><h4>Check History &amp; 7-Day Adherence</h4><p>Open the <strong>History</strong> tab to view your overall adherence percentage, taken/skipped counts, 7-day bar chart, and filterable dose timeline (<strong>All</strong>, <strong>Taken</strong>, <strong>Skipped</strong>, <strong>Missed</strong>, <strong>Scheduled</strong>).</p></div></div>
-      <div class="guide-item"><div class="guide-num">2</div><div><h4>Switch Light, Dark, or Auto Theme</h4><p>Go to <strong>Settings → Appearance → App Theme</strong> to toggle between <strong>Light</strong>, <strong>Dark</strong>, and <strong>Auto</strong> (follows your phone system theme).</p></div></div>
-      <div class="guide-item"><div class="guide-num">3</div><div><h4>Profile Photo, Cloud Sync &amp; Account</h4><p>Open <strong>Profile</strong> (via the top-right profile icon or <strong>Settings → Account</strong>) to upload a profile photo, update your name, reset your password, or sync pending edits manually with <strong>Sync Now</strong>.</p></div></div>
+      <div class="guide-panel" id="gp-3">
+        <div class="guide-list">
+          <div class="guide-item"><div class="guide-num">1</div><div><h4>7-Day Adherence &amp; History Filters</h4><p>Open <strong>History</strong> for your weekly bar chart, adherence percentage, and filters (<strong>All</strong>, <strong>Taken</strong>, <strong>Skipped</strong>, <strong>Missed</strong>, <strong>Scheduled</strong>).</p></div></div>
+          <div class="guide-item"><div class="guide-num">2</div><div><h4>Light, Dark &amp; Auto Theme</h4><p>Switch themes anytime in <strong>Settings → Appearance</strong> — dark mode keeps every medicine card and badge crisp and legible.</p></div></div>
+          <div class="guide-item"><div class="guide-num">3</div><div><h4>Profile Photo &amp; Cloud Backup</h4><p>Manage your profile photo and trigger <strong>Sync Now</strong> in <strong>Settings</strong>; signed-out local schedules stay safe on your device.</p></div></div>
+        </div>
+        <aside class="guide-side">
+          <h4>☁️ Offline-First Peace of Mind</h4>
+          <ul class="guide-tips">
+            <li>Everything writes locally first with zero internet dependency, then syncs automatically when you're signed in and online.</li>
+          </ul>
+        </aside>
+      </div>
     </div>
-    <aside class="guide-side">
-      <h4>☁️ Offline-First Peace of Mind</h4>
-      <ul class="guide-tips">
-        <li>All edits save instantly to your device first — you never need an active internet connection to log a dose.</li>
-        <li>When you sign in and come online, <strong>Automatic Cloud Sync</strong> backs up your medicines and dose history seamlessly.</li>
-        <li>Signed-out local medicines stay preserved on the device unless you explicitly choose <strong>Delete Account</strong>.</li>
-      </ul>
-    </aside>
+
+    <div class="gplayer">
+      <div class="gphone-wrap">
+        <div class="gphone-glow"></div>
+        <div class="gphone">
+          <div class="gscreen" id="gscreen">
+            <div class="greel" id="greel">
+              <div class="greel-seg" data-s="0"><div class="greel-fill"></div></div>
+              <div class="greel-seg" data-s="1"><div class="greel-fill"></div></div>
+              <div class="greel-seg" data-s="2"><div class="greel-fill"></div></div>
+              <div class="greel-seg" data-s="3"><div class="greel-fill"></div></div>
+            </div>
+            <div class="gstatusbar"><span>MediTick</span><span id="gclock">8:00 AM</span></div>
+
+            <!-- Scene 1: Install & Permissions -->
+            <div class="gscene on" id="gs-0">
+              <div class="gapp-bar"><img src="./MetTick.png" alt=""><b>Welcome to MediTick</b></div>
+              <div class="ghero-box">
+                <h5>Start Offline in Seconds</h5>
+                <p>Track medicines privately as a Guest or sign in for cloud sync.</p>
+                <span class="gcta-pill">Continue as Guest → <span class="gfinger f1"></span></span>
+              </div>
+              <div class="gperm-row p1"><span>🔔 Notifications</span><span class="gtoggle"></span></div>
+              <div class="gperm-row p2"><span>⏰ Exact Alarms</span><span class="gtoggle"></span></div>
+              <div class="gsave-toast" style="animation-delay:1.85s">Ready · Offline Reminders Active ✓</div>
+            </div>
+
+            <!-- Scene 2: Add Medicine + Photo + 12h Times -->
+            <div class="gscene" id="gs-1">
+              <div class="gapp-bar"><img src="./MetTick.png" alt=""><b>Add Medicine</b></div>
+              <div class="gphoto-card">
+                <div class="gcam-thumb">💊<div class="gcam-flash"></div></div>
+                <div><b style="font-size:12px">Photo Captured</b><div style="font-size:10px;color:var(--muted)">Camera / Gallery ready · Tap to zoom</div></div>
+              </div>
+              <div class="gfield"><b>Metformin · 500 mg</b><span>After food</span></div>
+              <div style="font-size:10.5px;font-weight:700;opacity:.75">Reminder Times (12h)</div>
+              <div class="gtime-row">
+                <span class="gchip am c1">☀️ Morning · 8:00 AM</span>
+                <span class="gchip pm c2">🌙 Night · 9:00 PM</span>
+              </div>
+              <div class="gsave-toast">Saved · Morning &amp; Night Alarms Set ✓</div>
+            </div>
+
+            <!-- Scene 3: Notification + Compact Cards -->
+            <div class="gscene" id="gs-2">
+              <div class="gnotif">
+                <div class="gnotif-top">❤️ MediTick · Now</div>
+                <div class="gnotif-body">Medicine Reminder: Metformin</div>
+                <div class="gnotif-sub">Scheduled dose: 500 mg tablet</div>
+                <div class="gnotif-acts"><span class="hl">Mark Taken</span><span>Snooze 15m</span><span>Skip</span></div>
+              </div>
+              <div style="font-size:10.5px;font-weight:800;margin-top:4px">Today's Doses</div>
+              <div class="gdose-card">
+                <div class="gdose-ic">💊</div>
+                <div class="gdose-meta"><b>Metformin</b><small>500 mg · ☀️ 8:00 AM</small></div>
+                <span class="gtake-btn auto" id="gtake">✓ Take</span>
+              </div>
+              <div class="gdose-card" style="border-left-color:#2563eb">
+                <div class="gdose-ic" style="background:#eff6ff">🧴</div>
+                <div class="gdose-meta"><b>Cough Syrup</b><small>5 ml · 🌙 9:00 PM</small></div>
+                <span class="gtake-btn">✓ Take</span>
+              </div>
+            </div>
+
+            <!-- Scene 4: History & Dark Mode -->
+            <div class="gscene" id="gs-3">
+              <div class="gapp-bar"><img src="./MetTick.png" alt=""><b>History &amp; Theme</b></div>
+              <div class="gchart-card">
+                <div style="display:flex;justify-content:space-between;align-items:baseline">
+                  <b style="font-size:12px">7-Day Adherence</b>
+                  <b style="font-size:18px;color:#22c55e">96%</b>
+                </div>
+                <div class="gbars-mini"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              </div>
+              <div class="gtheme-pill">
+                <span id="gthemelbl">☀️ Light Mode</span>
+                <span class="gtoggle" id="gthemetog"></span>
+              </div>
+              <div class="gsave-toast" style="animation-delay:1.5s">Cloud Sync · All Backed Up ✓</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gcontrols" aria-label="Walkthrough Player Controls">
+        <button class="gctrl-btn" id="gprev" type="button" aria-label="Previous step">‹</button>
+        <button class="gctrl-btn" id="gplay" type="button" aria-label="Pause walkthrough">⏸</button>
+        <button class="gctrl-btn" id="gnext" type="button" aria-label="Next step">›</button>
+        <span class="gctrl-lbl" id="gstat">Step 1 / 4 · Auto-playing</span>
+      </div>
+    </div>
   </div>
 
   <div class="faq-wrap reveal">
@@ -517,16 +699,65 @@ function draw(k){
 $$('.tabs button').forEach(function(b){b.addEventListener('click',function(){$$('.tabs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');draw(b.dataset.v)})});
 new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!seen){seen=true;draw('w');o.disconnect()}},{threshold:.4}).observe($('#chart'));
 
-/* user guide tabs */
-$$('.guide-tab').forEach(function(t){
-  t.addEventListener('click',function(){
-    $$('.guide-tab').forEach(function(x){x.classList.remove('on')});
-    $$('.guide-panel').forEach(function(p){p.classList.remove('on')});
-    t.classList.add('on');
-    var panel=$('#g-'+t.dataset.g);
-    if(panel)panel.classList.add('on');
+/* animated interactive guide player */
+var gTabs=$$('.guide-tab'),gPanels=$$('.guide-panel'),gScenes=$$('.gscene'),gSegs=$$('.greel-seg'),gFills=$$('.greel-fill'),gScreen=$('#gscreen'),gPlayBtn=$('#gplay'),gStat=$('#gstat'),gTake=$('#gtake'),gThemeLbl=$('#gthemelbl');
+var gIdx=0,gPlaying=!rm,gElapsed=0,gDuration=4600,gLast=performance.now(),gDarkTimer=null,gTakeTimer=null;
+
+function syncSceneExtras(idx){
+  clearTimeout(gDarkTimer);clearTimeout(gTakeTimer);
+  gScreen.classList.remove('dark');
+  if(gThemeLbl)gThemeLbl.textContent='☀️ Light Mode';
+  if(gTake)gTake.textContent='✓ Take';
+  if(idx===2&&gTake){
+    gTakeTimer=setTimeout(function(){if(gIdx===2)gTake.textContent='Taken ✓';},2050);
+  }
+  if(idx===3){
+    gDarkTimer=setTimeout(function(){
+      if(gIdx===3){gScreen.classList.add('dark');if(gThemeLbl)gThemeLbl.textContent='🌙 Dark Mode Active';}
+    },1600);
+  }
+}
+
+function setGuideStep(idx){
+  gIdx=(idx+gScenes.length)%gScenes.length;
+  gElapsed=0;
+  gTabs.forEach(function(t,i){t.classList.toggle('on',i===gIdx)});
+  gPanels.forEach(function(p,i){p.classList.toggle('on',i===gIdx)});
+  gScenes.forEach(function(s,i){
+    s.classList.remove('on');
+    if(i===gIdx){void s.offsetWidth;s.classList.add('on');}
   });
+  gSegs.forEach(function(seg,i){
+    seg.classList.toggle('done',i<gIdx);
+    gFills[i].style.width=i<gIdx?'100%':'0%';
+  });
+  if(gStat)gStat.textContent='Step '+(gIdx+1)+' / '+gScenes.length+(gPlaying?' · Auto-playing':' · Paused');
+  syncSceneExtras(gIdx);
+}
+
+gTabs.forEach(function(t){t.addEventListener('click',function(){setGuideStep(parseInt(t.dataset.g,10)||0)})});
+gSegs.forEach(function(s){s.addEventListener('click',function(){setGuideStep(parseInt(s.dataset.s,10)||0)})});
+if($('#gprev'))$('#gprev').addEventListener('click',function(){setGuideStep(gIdx-1)});
+if($('#gnext'))$('#gnext').addEventListener('click',function(){setGuideStep(gIdx+1)});
+if(gPlayBtn)gPlayBtn.addEventListener('click',function(){
+  gPlaying=!gPlaying;
+  gPlayBtn.textContent=gPlaying?'⏸':'▶';
+  gPlayBtn.setAttribute('aria-label',gPlaying?'Pause walkthrough':'Play walkthrough');
+  if(gStat)gStat.textContent='Step '+(gIdx+1)+' / '+gScenes.length+(gPlaying?' · Auto-playing':' · Paused');
 });
+if(rm&&gPlayBtn){gPlayBtn.textContent='▶';}
+syncSceneExtras(0);
+
+(function tickGuide(now){
+  var dt=now-gLast;gLast=now;
+  if(gPlaying){
+    gElapsed+=dt;
+    var pct=Math.min(100,(gElapsed/gDuration)*100);
+    if(gFills[gIdx])gFills[gIdx].style.width=pct+'%';
+    if(gElapsed>=gDuration)setGuideStep(gIdx+1);
+  }
+  requestAnimationFrame(tickGuide);
+})(performance.now());
 
 /* ambient floating background particles */
 var cv=$('#bg'),cx=cv.getContext('2d'),P=[],W,H;
