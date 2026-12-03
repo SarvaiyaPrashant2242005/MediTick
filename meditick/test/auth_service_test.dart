@@ -339,6 +339,14 @@ void main() {
             authStatus: AuthStatus.guest,
             onboardingCompleted: true,
           ),
+          isNull,
+        );
+        expect(
+          evaluateAuthRedirect(
+            location: AppRoutes.welcome,
+            authStatus: AuthStatus.guest,
+            onboardingCompleted: true,
+          ),
           AppRoutes.home,
         );
 

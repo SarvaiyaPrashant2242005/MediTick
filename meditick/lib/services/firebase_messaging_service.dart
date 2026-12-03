@@ -167,9 +167,18 @@ class FirebaseMessagingService {
 
   MessagingState _state = const MessagingState();
   MessagingState get currentState => _state;
-  Stream<MessagingState> get stateStream async* {
-    yield _state;
-    yield* _stateController.stream;
+  Stream<MessagingState> get stateStream {
+    return Stream<MessagingState>.multi((controller) {
+      controller.add(_state);
+      final sub = _stateController.stream.listen(
+        (event) {
+          if (!controller.isClosed) controller.add(event);
+        },
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = sub.cancel;
+    });
   }
 
   Stream<FcmNavigationEvent> get navigationEvents => _navController.stream;

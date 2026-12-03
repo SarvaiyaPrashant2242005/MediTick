@@ -346,6 +346,11 @@ class AuthService {
         'For your security, please enter your password again to continue.',
       'operation-not-allowed' =>
         'This sign-in method is currently not enabled.',
+      'internal-error'
+          when (e.message ?? '').contains('CONFIGURATION_NOT_FOUND') =>
+        'Firebase Authentication is not fully configured yet. Please enable Email/Password & Anonymous sign-in in Firebase Console and register your Android SHA-1 key.',
+      'internal-error' when (e.message ?? '').contains('CONFIGURATION_NOT_FOUND') =>
+        'Firebase Authentication is not fully configured yet. Please enable Email/Password & Anonymous sign-in in Firebase Console and register your Android SHA-1 key.',
       _ => e.message ?? 'Authentication failed. Please try again.',
     };
     return AuthException(code: e.code, message: message);

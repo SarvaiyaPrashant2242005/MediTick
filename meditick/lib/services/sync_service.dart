@@ -104,9 +104,18 @@ class SyncService {
 
   late SyncState _state;
   SyncState get currentState => _state;
-  Stream<SyncState> get stateStream async* {
-    yield _state;
-    yield* _stateController.stream;
+  Stream<SyncState> get stateStream {
+    return Stream<SyncState>.multi((controller) {
+      controller.add(_state);
+      final sub = _stateController.stream.listen(
+        (event) {
+          if (!controller.isClosed) controller.add(event);
+        },
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = sub.cancel;
+    });
   }
 
   Future<SyncResult>? _activeSyncFuture;
