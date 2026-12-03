@@ -313,6 +313,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final createdText = profile == null
         ? '—'
         : DateFormat.yMMMd(localeTag).format(profile.createdAt.toLocal());
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = theme.colorScheme;
+    final accentGreen = isDark
+        ? const Color(0xFF4ADE80)
+        : AppTheme.primaryGreen;
+    final badgeBg = isDark ? const Color(0xFF143824) : AppTheme.lightGreen;
+    final badgeFg = isDark ? const Color(0xFF6EE7B7) : AppTheme.darkGreen;
+    final dangerColor = isDark ? Colors.red.shade300 : AppTheme.errorRed;
+    final displayAvatarProvider = previewProvider ?? headerAvatarProvider;
 
     return PopScope(
       canPop: !_isDirty,
@@ -329,7 +339,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: theme.scaffoldBackgroundColor,
         appBar: AppBar(
           leading: IconButton(
             tooltip: 'Back',
@@ -349,86 +359,139 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
             children: [
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Row(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 22,
+                  ),
+                  child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 30,
-                        backgroundColor: AppTheme.lightGreen,
-                        foregroundImage: headerAvatarProvider,
-                        onForegroundImageError: headerAvatarProvider != null
-                            ? (_, _) {}
+                      GestureDetector(
+                        onTap: (!isGuest && !_saving)
+                            ? _pickAndValidatePhoto
                             : null,
-                        child: Icon(
-                          isGuest
-                              ? Icons.person_outline_rounded
-                              : Icons.verified_user_rounded,
-                          color: AppTheme.primaryGreen,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Stack(
+                          clipBehavior: Clip.none,
                           children: [
-                            Text(
-                              isGuest
-                                  ? 'Guest User'
-                                  : (profile?.fullName ?? 'MediTick User'),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              isGuest
-                                  ? 'Local-first guest session'
-                                  : (profile?.email ??
-                                        authState.user?.email ??
-                                        ''),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppTheme.secondaryText,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.lightGreen,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
+                            CircleAvatar(
+                              radius: 42,
+                              backgroundColor: badgeBg,
+                              foregroundImage: displayAvatarProvider,
+                              onForegroundImageError:
+                                  displayAvatarProvider != null
+                                  ? (_, _) {}
+                                  : null,
+                              child: Icon(
                                 isGuest
-                                    ? 'Guest Account'
-                                    : 'Registered · Since $createdText',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.darkGreen,
+                                    ? Icons.person_outline_rounded
+                                    : Icons.verified_user_rounded,
+                                color: accentGreen,
+                                size: 38,
+                              ),
+                            ),
+                            if (!isGuest)
+                              Positioned(
+                                right: -2,
+                                bottom: -2,
+                                child: CircleAvatar(
+                                  radius: 14,
+                                  backgroundColor: colorScheme.primary,
+                                  child: Icon(
+                                    Icons.camera_alt_outlined,
+                                    size: 14,
+                                    color: colorScheme.onPrimary,
+                                  ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      Text(
+                        isGuest
+                            ? 'Guest User'
+                            : (profile?.fullName ?? 'MediTick User'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isGuest
+                            ? 'Local-first guest session'
+                            : (profile?.email ?? authState.user?.email ?? ''),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeBg,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          isGuest
+                              ? 'Guest Account'
+                              : 'Member since $createdText',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: badgeFg,
+                          ),
+                        ),
+                      ),
+                      if (!isGuest) ...[
+                        const SizedBox(height: 10),
+                        TextButton.icon(
+                          onPressed: _saving ? null : _pickAndValidatePhoto,
+                          icon: const Icon(
+                            Icons.photo_camera_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Upload Photo'),
+                        ),
+                        if (_photoPickError != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _photoPickError!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: dangerColor, fontSize: 12),
+                          ),
+                        ] else if (_pendingLocalPhotoBytes != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Selected photo preview · Tap Save Profile to apply',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: accentGreen,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
               if (needsVerification) ...[
+                const SizedBox(height: 16),
                 Card(
-                  color: Colors.amber.shade50,
+                  color: isDark
+                      ? const Color(0xFF3A2B12)
+                      : Colors.amber.shade50,
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(
@@ -438,7 +501,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           children: [
                             Icon(
                               Icons.mark_email_unread_outlined,
-                              color: Colors.amber.shade900,
+                              color: isDark
+                                  ? Colors.amber.shade200
+                                  : Colors.amber.shade900,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -446,7 +511,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 'Email Not Verified',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.amber.shade900,
+                                  color: isDark
+                                      ? Colors.amber.shade100
+                                      : Colors.amber.shade900,
                                 ),
                               ),
                             ),
@@ -457,7 +524,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           'Verify your email address to protect account recovery.',
                           style: TextStyle(
                             fontSize: 12.5,
-                            color: Colors.amber.shade900,
+                            color: isDark
+                                ? Colors.amber.shade100
+                                : Colors.amber.shade900,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -504,8 +573,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
               ],
+              const SizedBox(height: 20),
               if (isGuest) ...[
                 GuestUpgradeBanner(
                   onCreateAccount: () => context.push('/register'),
@@ -520,6 +589,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   label: const Text('Sign In to Existing Account'),
                 ),
               ] else ...[
+                _ProfileSectionHeader('Profile Details'),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -528,14 +598,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
-                            'Edit Profile',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
                           BlurValidatedField(
                             controller: _nameCtrl,
                             textCapitalization: TextCapitalization.words,
@@ -558,61 +620,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             validator: AuthValidators.validateEmail,
                           ),
                           const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            onPressed: _saving ? null : _pickAndValidatePhoto,
-                            icon: const Icon(Icons.upload_rounded, size: 18),
-                            label: const Text(
-                              'Upload Photo (JPG/PNG/WEBP, max 5 MB)',
-                            ),
-                          ),
-                          if (_photoPickError != null) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              _photoPickError!,
-                              style: const TextStyle(
-                                color: AppTheme.errorRed,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 12),
                           BlurValidatedField(
                             controller: _photoCtrl,
                             keyboardType: TextInputType.url,
                             onChanged: (_) => setState(() {}),
                             decoration: const InputDecoration(
-                              labelText: 'Or Profile Photo URL (optional)',
-                              prefixIcon: Icon(Icons.image_outlined),
+                              labelText: 'Profile Photo URL (optional)',
+                              hintText: 'https://...',
+                              prefixIcon: Icon(Icons.link_rounded),
                             ),
                             validator: AuthValidators.validateOptionalPhotoUrl,
                           ),
-                          if (previewProvider != null) ...[
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 22,
-                                  backgroundColor: AppTheme.lightGreen,
-                                  foregroundImage: previewProvider,
-                                  onForegroundImageError: (_, _) {},
-                                  child: const Icon(
-                                    Icons.broken_image_outlined,
-                                    color: AppTheme.primaryGreen,
-                                    size: 18,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    _pendingLocalPhotoBytes != null
-                                        ? 'Selected photo preview (tap Save Profile to apply)'
-                                        : 'Photo preview',
-                                    style: const TextStyle(fontSize: 12.5),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                           const SizedBox(height: 16),
                           Row(
                             children: [
@@ -645,7 +663,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
+                _ProfileSectionHeader('Security & Account'),
                 Card(
                   child: Column(
                     children: [
@@ -653,7 +672,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         leading: const Icon(Icons.lock_reset_rounded),
                         title: const Text('Reset Password'),
                         subtitle: const Text(
-                          'Send a password reset email to your address',
+                          'Send a password reset link to your email',
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                         onTap: () async {
                           final email = profile?.email ?? authState.user?.email;
@@ -682,26 +705,59 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ListTile(
                         leading: const Icon(Icons.logout_rounded),
                         title: const Text('Sign Out'),
+                        trailing: Icon(
+                          Icons.chevron_right_rounded,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                         onTap: _confirmSignOut,
                       ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(
-                          Icons.delete_forever_outlined,
-                          color: AppTheme.errorRed,
-                        ),
-                        title: const Text(
-                          'Delete Account',
-                          style: TextStyle(color: AppTheme.errorRed),
-                        ),
-                        onTap: _confirmDeleteAccount,
-                      ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.delete_forever_outlined,
+                      color: dangerColor,
+                    ),
+                    title: Text(
+                      'Delete Account',
+                      style: TextStyle(
+                        color: dangerColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'Permanently remove account and all synced data',
+                    ),
+                    onTap: _confirmDeleteAccount,
                   ),
                 ),
               ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileSectionHeader extends StatelessWidget {
+  const _ProfileSectionHeader(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.primary,
         ),
       ),
     );

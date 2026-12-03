@@ -117,103 +117,39 @@ class SettingsScreen extends ConsumerWidget {
 
     final localeTag = Localizations.maybeLocaleOf(context)?.toLanguageTag();
     final lastSyncText = lastSync == null
-        ? 'Never synced'
+        ? 'Not synced yet'
         : DateFormat.yMMMd(localeTag).add_jm().format(lastSync.toLocal());
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final colorScheme = theme.colorScheme;
+    final accentGreen = isDark
+        ? const Color(0xFF4ADE80)
+        : AppTheme.primaryGreen;
+
+    final syncTitle = syncState?.isSyncing == true
+        ? 'Synchronizing...'
+        : conn == ConnectionStatus.offline
+        ? 'Offline mode'
+        : pendingCount > 0
+        ? '$pendingCount changes pending'
+        : 'All data backed up';
+
+    final permSummary = permStatus == null
+        ? 'Checking permissions...'
+        : (permStatus.notificationsGranted && permStatus.exactAlarmsGranted)
+        ? 'Notifications & exact alarms enabled'
+        : !permStatus.notificationsGranted
+        ? 'Notifications are disabled'
+        : 'Exact alarms use standard timing';
+
+    final pushAuthorized =
+        messagingState?.permissionStatus.name.toLowerCase() == 'authorized';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
-          const _SectionHeader('Synchronization & Cloud Backup'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        syncState?.isSyncing == true
-                            ? Icons.sync
-                            : conn == ConnectionStatus.offline
-                            ? Icons.cloud_off
-                            : Icons.cloud_done_outlined,
-                        color: conn == ConnectionStatus.offline
-                            ? Colors.orange.shade800
-                            : AppTheme.primaryGreen,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              syncState?.isSyncing == true
-                                  ? 'Synchronizing...'
-                                  : conn == ConnectionStatus.offline
-                                  ? 'Offline (Hive primary active)'
-                                  : 'Connection: ${conn.name}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 15,
-                              ),
-                            ),
-                            Text(
-                              'Last sync: $lastSyncText · Pending: $pendingCount',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey.shade700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (syncState?.syncError != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      syncState!.syncError!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.red.shade700,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed: syncState?.isSyncing == true
-                              ? null
-                              : () =>
-                                    controller.syncNow(forceRetryFailed: true),
-                          icon: const Icon(Icons.sync, size: 18),
-                          label: const Text('Sync Now'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 24),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Cloud Sync'),
-                    subtitle: const Text(
-                      'Automatically back up medicines & doses when online',
-                    ),
-                    value: settings.cloudSyncEnabled,
-                    onChanged: (v) => controller.updateLocalReminderPreferences(
-                      cloudSyncEnabled: v,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
           const _SectionHeader('Account'),
           if (authState.isGuest) ...[
             GuestUpgradeBanner(
@@ -222,18 +158,25 @@ class SettingsScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.person_outline_rounded),
+                leading: CircleAvatar(
+                  backgroundColor: isDark
+                      ? const Color(0xFF1F3027)
+                      : AppTheme.lightGreen,
+                  child: Icon(Icons.person_outline_rounded, color: accentGreen),
+                ),
                 title: const Text('Guest Account'),
                 subtitle: Text(
                   authState.isOfflineFallback
-                      ? 'Offline guest session · Local storage active'
-                      : 'UID: ${authState.uid ?? 'local'}',
+                      ? 'Saved locally on this device'
+                      : 'Local session active',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                trailing: TextButton(
+                trailing: TextButton.icon(
                   onPressed: () => context.push('/profile'),
-                  child: const Text('Profile'),
+                  icon: const Icon(Icons.chevron_right_rounded, size: 18),
+                  iconAlignment: IconAlignment.end,
+                  label: const Text('Profile'),
                 ),
               ),
             ),
@@ -242,15 +185,23 @@ class SettingsScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(
-                      Icons.verified_user_rounded,
-                      color: AppTheme.primaryGreen,
+                    leading: CircleAvatar(
+                      backgroundColor: isDark
+                          ? const Color(0xFF1F3027)
+                          : AppTheme.lightGreen,
+                      child: Icon(
+                        Icons.verified_user_rounded,
+                        color: accentGreen,
+                      ),
                     ),
-                    title: Text(authState.profile?.fullName ?? 'MediTick User'),
+                    title: Text(
+                      authState.profile?.fullName ?? 'MediTick User',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     subtitle: Text(
                       authState.profile?.email ??
                           authState.user?.email ??
-                          'Authenticated Account',
+                          'Signed in',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -263,93 +214,17 @@ class SettingsScreen extends ConsumerWidget {
                   ListTile(
                     leading: const Icon(Icons.logout_rounded),
                     title: const Text('Sign Out'),
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                     onTap: () => _confirmSignOut(context, ref),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: 16),
-          const _SectionHeader('Local Medicine Reminders'),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Enable Local Reminders'),
-                  subtitle: const Text(
-                    'Works completely offline; disabling keeps schedules & history intact',
-                  ),
-                  value: settings.localRemindersEnabled,
-                  onChanged: (v) => controller.updateLocalReminderPreferences(
-                    localRemindersEnabled: v,
-                  ),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('Reminder Sound'),
-                  value: settings.soundEnabled,
-                  onChanged: settings.localRemindersEnabled
-                      ? (v) => controller.updateLocalReminderPreferences(
-                          soundEnabled: v,
-                        )
-                      : null,
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('Vibration'),
-                  value: settings.vibrationEnabled,
-                  onChanged: settings.localRemindersEnabled
-                      ? (v) => controller.updateLocalReminderPreferences(
-                          vibrationEnabled: v,
-                        )
-                      : null,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: const Text('Permission Status'),
-                  subtitle: Text(
-                    permStatus == null
-                        ? 'Checking...'
-                        : 'Notifications: ${permStatus.notificationsGranted ? 'Granted' : 'Denied'} · '
-                              'Exact Alarms: ${permStatus.exactAlarmsGranted ? 'Granted' : 'Fallback'}',
-                  ),
-                  trailing: TextButton(
-                    onPressed: () =>
-                        _requestLocalPermissionsWithGuidance(context, ref),
-                    child: const Text('Grant'),
-                  ),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('Test Scheduled Reminder (5s)'),
-                  subtitle: const Text(
-                    'Schedules an exact 5-second test alert with Mark Taken, Snooze & Skip actions',
-                  ),
-                  trailing: TextButton(
-                    onPressed: settings.localRemindersEnabled
-                        ? () async {
-                            final ok = await controller.scheduleTestReminder();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    ok
-                                        ? 'Test reminder scheduled — wait 5 seconds.'
-                                        : 'Unable to schedule test reminder. Check permissions.',
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                        : null,
-                    child: const Text('Test'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          const _SectionHeader('Appearance & Preferences'),
+          const SizedBox(height: 20),
+          const _SectionHeader('Appearance'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -360,7 +235,7 @@ class SettingsScreen extends ConsumerWidget {
                     'App Theme',
                     style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   SegmentedButton<ThemeMode>(
                     segments: const [
                       ButtonSegment(
@@ -386,49 +261,199 @@ class SettingsScreen extends ConsumerWidget {
                           .setThemeMode(modes.first);
                     },
                   ),
-                  const Divider(height: 24),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.restore_rounded),
-                    title: const Text('Reset Settings'),
-                    subtitle: const Text(
-                      'Restore default reminder, sync, and theme preferences',
-                    ),
-                    onTap: () => _confirmResetSettings(context, ref),
-                  ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          const _SectionHeader('Remote Notifications (FCM)'),
+          const SizedBox(height: 20),
+          const _SectionHeader('Medicine Reminders'),
           Card(
             child: Column(
               children: [
                 SwitchListTile(
-                  title: const Text('Enable Push Notifications (FCM)'),
-                  subtitle: const Text(
-                    'Remote cloud updates only. Turning this off never disables local medicine reminders.',
+                  secondary: Icon(
+                    Icons.notifications_active_outlined,
+                    color: accentGreen,
                   ),
-                  value: settings.fcmEnabled,
-                  onChanged: controller.setFcmEnabled,
+                  title: const Text('Medicine Reminders'),
+                  subtitle: const Text(
+                    'Offline alerts work even without internet',
+                  ),
+                  value: settings.localRemindersEnabled,
+                  onChanged: (v) => controller.updateLocalReminderPreferences(
+                    localRemindersEnabled: v,
+                  ),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.volume_up_outlined),
+                  title: const Text('Reminder Sound'),
+                  value: settings.soundEnabled,
+                  onChanged: settings.localRemindersEnabled
+                      ? (v) => controller.updateLocalReminderPreferences(
+                          soundEnabled: v,
+                        )
+                      : null,
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.vibration_rounded),
+                  title: const Text('Vibration'),
+                  value: settings.vibrationEnabled,
+                  onChanged: settings.localRemindersEnabled
+                      ? (v) => controller.updateLocalReminderPreferences(
+                          vibrationEnabled: v,
+                        )
+                      : null,
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  title: const Text('FCM Status'),
-                  subtitle: Text(
-                    'Permission: ${messagingState?.permissionStatus.name ?? 'unknown'} · '
-                    'Token: ${settings.fcmToken != null ? 'Registered' : 'Not registered'}',
+                  leading: const Icon(Icons.verified_outlined),
+                  title: const Text('Permissions'),
+                  subtitle: Text(permSummary),
+                  trailing:
+                      permStatus != null &&
+                          permStatus.notificationsGranted &&
+                          permStatus.exactAlarmsGranted
+                      ? Icon(Icons.check_circle, color: accentGreen, size: 20)
+                      : TextButton(
+                          onPressed: () => _requestLocalPermissionsWithGuidance(
+                            context,
+                            ref,
+                          ),
+                          child: const Text('Grant'),
+                        ),
+                  onTap: () =>
+                      _requestLocalPermissionsWithGuidance(context, ref),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.timer_outlined),
+                  title: const Text('Test Reminder (5s)'),
+                  subtitle: const Text(
+                    'Verify Mark Taken, Snooze, and Skip alerts',
                   ),
                   trailing: TextButton(
-                    onPressed: controller.requestFcmPermission,
-                    child: const Text('Authorize'),
+                    onPressed: settings.localRemindersEnabled
+                        ? () async {
+                            final ok = await controller.scheduleTestReminder();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? 'Test reminder scheduled — wait 5 seconds.'
+                                        : 'Unable to schedule test reminder. Check permissions.',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        : null,
+                    child: const Text('Send'),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+          const _SectionHeader('Backup & Cloud'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(
+                    syncState?.isSyncing == true
+                        ? Icons.sync
+                        : conn == ConnectionStatus.offline
+                        ? Icons.cloud_off_outlined
+                        : Icons.cloud_done_outlined,
+                    color: conn == ConnectionStatus.offline
+                        ? (isDark
+                              ? Colors.orange.shade300
+                              : Colors.orange.shade800)
+                        : accentGreen,
+                  ),
+                  title: Text(
+                    syncTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'Last sync: $lastSyncText',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  trailing: FilledButton.tonal(
+                    onPressed: syncState?.isSyncing == true
+                        ? null
+                        : () => controller.syncNow(forceRetryFailed: true),
+                    child: const Text('Sync Now'),
+                  ),
+                ),
+                if (syncState?.syncError != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        syncState!.syncError!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? Colors.red.shade300
+                              : Colors.red.shade700,
+                        ),
+                      ),
+                    ),
+                  ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.cloud_sync_outlined),
+                  title: const Text('Automatic Cloud Sync'),
+                  subtitle: const Text('Back up changes whenever online'),
+                  value: settings.cloudSyncEnabled,
+                  onChanged: (v) => controller.updateLocalReminderPreferences(
+                    cloudSyncEnabled: v,
+                  ),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.campaign_outlined),
+                  title: const Text('Cloud Push Alerts'),
+                  subtitle: Text(
+                    pushAuthorized
+                        ? 'Authorized for cloud updates'
+                        : 'Optional cloud notifications (local alerts stay active)',
+                  ),
+                  value: settings.fcmEnabled,
+                  onChanged: (v) async {
+                    await controller.setFcmEnabled(v);
+                    if (v && !pushAuthorized) {
+                      await controller.requestFcmPermission();
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const _SectionHeader('Preferences'),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.restore_rounded),
+              title: const Text('Reset Settings'),
+              subtitle: const Text(
+                'Restore default reminder, sync, and theme preferences',
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              onTap: () => _confirmResetSettings(context, ref),
+            ),
+          ),
         ],
       ),
     );
