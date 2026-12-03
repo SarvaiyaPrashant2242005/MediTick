@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#15803d">
+<link rel="icon" type="image/png" href="./MetTick.png">
+<link rel="apple-touch-icon" href="./MetTick.png">
 <title>MediTick – Your Personal Medicine Reminder</title>
 <meta name="description" content="Never miss your medicine again. Manage medication schedules, get timely reminders and track your daily medication routine with MediTick.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +28,8 @@ header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rg
 header.scrolled{border-color:var(--border)}
 nav{height:76px;display:flex;align-items:center;justify-content:space-between}
 .logo{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:800}
-.logo-icon{width:42px;height:42px;display:grid;place-items:center;background:linear-gradient(145deg,#22a954,var(--primary));color:#fff;border-radius:13px;box-shadow:0 6px 14px rgba(21,128,61,.35),inset 0 -3px 0 rgba(0,0,0,.15);transition:transform .6s}
+.logo-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;overflow:hidden;box-shadow:0 6px 14px rgba(21,128,61,.35),inset 0 -3px 0 rgba(0,0,0,.15);transition:transform .6s;flex:none}
+.logo-img{width:100%;height:100%;object-fit:cover;display:block}
 .logo:hover .logo-icon{transform:rotateY(360deg)}
 .nav-links{display:flex;gap:34px;color:#4b5f54;font-size:14px;font-weight:600}
 .nav-links a{position:relative;padding:4px 0}
@@ -213,7 +216,7 @@ footer{margin-top:40px}}
 <canvas id="bg"></canvas>
 
 <header id="hd"><div class="container"><nav>
-  <a href="#" class="logo"><span class="logo-icon">✚</span>MediTick</a>
+  <a href="#" class="logo"><span class="logo-icon"><img src="./MetTick.png" alt="MediTick logo" class="logo-img"></span>MediTick</a>
   <div class="nav-links" id="menu"><a href="#features">Features</a><a href="#insights">Insights</a><a href="#how-it-works">How it works</a><a href="#about">About</a></div>
   <div class="nav-right">
     <a href="./downloads/meditick.apk" class="btn btn-primary mag nav-dl" download>↓ Download</a>
@@ -307,7 +310,7 @@ footer{margin-top:40px}}
 </main>
 
 <footer class="container"><div class="fi2">
-  <a href="#" class="logo"><span class="logo-icon">✚</span>MediTick</a>
+  <a href="#" class="logo"><span class="logo-icon"><img src="./MetTick.png" alt="MediTick logo" class="logo-img"></span>MediTick</a>
   <p class="fc">© <span id="year"></span> MediTick. All rights reserved.</p>
   <div class="fl"><a href="#features">Features</a><a href="#about">About</a><a href="./privacy-policy.html">Privacy Policy</a></div>
 </div></footer>
