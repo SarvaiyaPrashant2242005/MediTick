@@ -10,6 +10,20 @@ MediTick treats **Hive** (`DatabaseService`) as the primary source of truth. UI 
 - `settings_box` (`AppSettings`, TypeId 3)
 - `sync_queue_box` (`SyncOperation`, TypeId 4)
 - `notification_meta_box` (tracked scheduled notification IDs)
+- `app_meta_box` (onboarding completion, guest session flag, active UID, theme mode)
+
+---
+
+## 1A. Onboarding, Authentication & Routing (`GoRouter` + `AuthController`)
+
+- **Cold Launch & Splash**: `main.dart` opens Hive and renders `SplashScreen` immediately (`minimumSplashDuration: 1400ms`), while initializing `TimezoneService`, `NotificationService`, `FirebaseService`, `AuthController.initializeSession()`, `SyncService`, and FCM asynchronously without blocking frame 1.
+- **Session Modes**:
+  - **Guest (`AuthStatus.guest`)**: Uses Firebase Anonymous Auth (with offline local fallback) so users can manage medicines, doses, reminders, and analytics immediately without forced login.
+  - **Registered (`AuthStatus.authenticated`)**: Email/Password accounts with strong-password validation (`AuthValidators`), lowercased trimmed emails, email verification reminders, password reset cooldown (max 3 attempts/session), and Cloud Firestore profile synchronization (`users/{uid}`).
+- **Guest Upgrade vs Sign In & Merge**:
+  - Upgrading via `RegisterScreen` calls `linkWithCredential`, preserving the exact guest UID and all Hive/Firestore records.
+  - Signing into an existing account while guest data exists captures a `GuestDataSnapshot`, clears account-isolated Hive boxes cleanly, and prompts `MergeGuestDataDialog` to merge (LWW) or discard local guest records under user control.
+- **Route Guards (`evaluateAuthRedirect`)**: Enforces `/splash` -> `/onboarding` (if incomplete) -> `/welcome` (public auth routes) -> `/home` (signed-in/guest shell) and permits guests to visit `/register`, `/login`, and `/forgot-password` for upgrading or merging.
 
 ### Sync Metadata & Tombstones
 Every `Medicine`, `DoseRecord`, and `AppSettings` record tracks:
@@ -25,6 +39,7 @@ Deleting a medicine performs a **soft delete** (`deletedAt = now`, `syncStatus =
 ## 2. Cloud Firestore & Security Model
 
 All remote documents are user-scoped under `users/{userId}`:
+- `users/{userId}` (`UserProfile`: `uid`, `fullName`, `email`, `photoUrl`, `isAnonymous`, `createdAt`, `updatedAt`)
 - `users/{userId}/medicines/{medicineId}`
 - `users/{userId}/doseRecords/{doseRecordId}`
 - `users/{userId}/settings/preferences`
@@ -32,8 +47,8 @@ All remote documents are user-scoped under `users/{userId}`:
 
 ### Security Rules ([firestore.rules](../firestore.rules))
 - Requires `request.auth != null && request.auth.uid == userId`.
-- Validates required fields, types, enum values, string bounds, and `createdAt` immutability on updates.
-- Denies access to `/users/{userId}` root and any unmatched paths (`allow read, write: if false`).
+- Validates `isValidUserProfile()` schema, types, field length bounds, and `createdAt` immutability on `users/{userId}` as well as subcollection rules.
+- Denies unmatched paths (`allow read, write: if false`).
 - Cloud sync never uploads personal medication data when `AuthService.currentUserId` is `null`.
 
 ---
