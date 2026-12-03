@@ -20,6 +20,7 @@ class Medicine {
     this.endDate,
     this.isPaused = false,
     this.colorValue = 0xFF0D9488,
+    this.photoBase64,
     this.syncStatus = SyncStatus.pendingCreate,
     required this.createdAt,
     required this.updatedAt,
@@ -41,6 +42,7 @@ class Medicine {
   final DateTime? endDate;
   final bool isPaused;
   final int colorValue;
+  final String? photoBase64;
 
   // Sync & audit metadata
   final SyncStatus syncStatus;
@@ -69,6 +71,8 @@ class Medicine {
     bool clearEndDate = false,
     bool? isPaused,
     int? colorValue,
+    String? photoBase64,
+    bool clearPhotoBase64 = false,
     SyncStatus? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -94,6 +98,7 @@ class Medicine {
       endDate: clearEndDate ? null : (endDate ?? this.endDate),
       isPaused: isPaused ?? this.isPaused,
       colorValue: colorValue ?? this.colorValue,
+      photoBase64: clearPhotoBase64 ? null : (photoBase64 ?? this.photoBase64),
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -194,6 +199,7 @@ class Medicine {
       'endDate': endDate != null ? Timestamp.fromDate(endDate!.toUtc()) : null,
       'isPaused': isPaused,
       'colorValue': colorValue,
+      'photoBase64': photoBase64,
       'createdAt': Timestamp.fromDate(createdAt.toUtc()),
       'updatedAt': Timestamp.fromDate(updatedAt.toUtc()),
       'deletedAt': deletedAt != null
@@ -243,6 +249,7 @@ class Medicine {
       endDate: dateTimeFromDynamic(map['endDate'])?.toLocal(),
       isPaused: (map['isPaused'] as bool?) ?? false,
       colorValue: (map['colorValue'] as num?)?.toInt() ?? 0xFF0D9488,
+      photoBase64: map['photoBase64'] as String?,
       syncStatus: SyncStatus.synced,
       createdAt: created,
       updatedAt: updated,
@@ -296,13 +303,14 @@ class MedicineAdapter extends TypeAdapter<Medicine> {
           ? DateTime.fromMillisecondsSinceEpoch(fields[17] as int, isUtc: true)
           : null,
       schemaVersion: (fields[18] as int?) ?? 1,
+      photoBase64: fields[19] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Medicine obj) {
     writer
-      ..writeByte(19)
+      ..writeByte(20)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -340,6 +348,8 @@ class MedicineAdapter extends TypeAdapter<Medicine> {
       ..writeByte(17)
       ..write(obj.lastSyncedAt?.toUtc().millisecondsSinceEpoch)
       ..writeByte(18)
-      ..write(obj.schemaVersion);
+      ..write(obj.schemaVersion)
+      ..writeByte(19)
+      ..write(obj.photoBase64);
   }
 }

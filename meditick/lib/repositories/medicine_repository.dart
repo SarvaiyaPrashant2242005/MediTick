@@ -63,6 +63,7 @@ class MedicineRepository {
     required DateTime startDate,
     DateTime? endDate,
     int colorValue = 0xFF0D9488,
+    String? photoBase64,
     DateTime? now,
   }) async {
     final timestamp = (now ?? DateTime.now()).toUtc();
@@ -87,6 +88,7 @@ class MedicineRepository {
           : null,
       isPaused: false,
       colorValue: colorValue,
+      photoBase64: photoBase64,
       syncStatus: SyncStatus.pendingCreate,
       createdAt: timestamp,
       updatedAt: timestamp,

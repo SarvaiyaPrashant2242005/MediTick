@@ -246,6 +246,7 @@ class MediTickActionsController {
     required DateTime startDate,
     DateTime? endDate,
     int colorValue = 0xFF0D9488,
+    String? photoBase64,
   }) async {
     final medicine = await _ref
         .read(medicineRepositoryProvider)
@@ -261,6 +262,7 @@ class MediTickActionsController {
           startDate: startDate,
           endDate: endDate,
           colorValue: colorValue,
+          photoBase64: photoBase64,
         );
     await _ref.read(notificationServiceProvider).reconcileReminders();
     _triggerNonBlockingSync();

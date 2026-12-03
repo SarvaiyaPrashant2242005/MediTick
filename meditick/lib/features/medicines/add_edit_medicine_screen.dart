@@ -1,16 +1,37 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:meditick/core/utils/auth_validators.dart';
+import 'package:meditick/core/utils/time_format.dart';
+import 'package:meditick/features/medicines/widgets/medicine_photo_preview.dart';
 import 'package:meditick/models/medicine.dart';
 import 'package:meditick/models/medicine_frequency.dart';
 import 'package:meditick/providers/app_state_providers.dart';
 import 'package:meditick/providers/service_providers.dart';
 
+class PickedMedicinePhoto {
+  const PickedMedicinePhoto({required this.fileName, required this.bytes});
+
+  final String fileName;
+  final Uint8List bytes;
+}
+
+typedef MedicineImagePickCallback =
+    Future<PickedMedicinePhoto?> Function(ImageSource source);
+
 class AddEditMedicineScreen extends ConsumerStatefulWidget {
-  const AddEditMedicineScreen({super.key, this.existing});
+  const AddEditMedicineScreen({
+    super.key,
+    this.existing,
+    this.onPickMedicineImage,
+  });
 
   final Medicine? existing;
+  final MedicineImagePickCallback? onPickMedicineImage;
 
   @override
   ConsumerState<AddEditMedicineScreen> createState() =>
@@ -31,8 +52,12 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
   late DateTime _startDate;
   DateTime? _endDate;
   late int _colorValue;
+  String? _photoBase64;
+  String? _photoError;
   bool _saving = false;
   bool _saved = false;
+
+  static const _quickPresetTimes = ['08:00', '13:00', '20:00'];
 
   bool get _hasUnsavedChanges {
     if (_saved) return false;
@@ -42,14 +67,18 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
           _dosageCtrl.text.trim() != '1' ||
           _instructionsCtrl.text.trim().isNotEmpty ||
           _unit != 'tablet' ||
-          _frequency != MedicineFrequency.daily;
+          _frequency != MedicineFrequency.daily ||
+          _scheduleTimes.isNotEmpty ||
+          _photoBase64 != null;
     }
     return _nameCtrl.text != m.name ||
         _dosageCtrl.text != m.dosage ||
         _instructionsCtrl.text != (m.instructions ?? '') ||
         _unit != m.unit ||
         _frequency != m.frequency ||
-        _colorValue != m.colorValue;
+        _colorValue != m.colorValue ||
+        _photoBase64 != m.photoBase64 ||
+        !listEquals(_scheduleTimes, m.scheduleTimes);
   }
 
   Future<bool> _confirmDiscard() async {
@@ -116,11 +145,17 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
     );
     _unit = m?.unit ?? (draft?['unit'] as String?) ?? 'tablet';
     _frequency = m?.frequency ?? MedicineFrequency.daily;
-    _scheduleTimes = List<String>.from(m?.scheduleTimes ?? const ['08:00']);
+    final draftTimes = (draft?['scheduleTimes'] as List<dynamic>?)
+        ?.map((e) => e.toString())
+        .toList();
+    _scheduleTimes = List<String>.from(
+      m?.scheduleTimes ?? draftTimes ?? const [],
+    );
     _weekdays = Set<int>.from(m?.weekdays ?? const [1, 2, 3, 4, 5, 6, 7]);
     _startDate = m?.startDate ?? DateTime.now();
     _endDate = m?.endDate;
     _colorValue = m?.colorValue ?? _colors.first;
+    _photoBase64 = m?.photoBase64;
 
     if (m == null) {
       _nameCtrl.addListener(_persistDraft);
@@ -139,6 +174,7 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
         'instructions': _instructionsCtrl.text,
         'intervalDays': int.tryParse(_intervalCtrl.text.trim()) ?? 2,
         'unit': _unit,
+        'scheduleTimes': _scheduleTimes,
       }),
     );
   }
@@ -158,19 +194,92 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
     super.dispose();
   }
 
-  Future<void> _pickTime() async {
+  Future<void> _pickOrEditTime({int? editIndex}) async {
+    final initial = editIndex != null
+        ? parseScheduleTime(_scheduleTimes[editIndex])
+        : const TimeOfDay(hour: 9, minute: 0);
+
     final picked = await showTimePicker(
       context: context,
-      initialTime: const TimeOfDay(hour: 8, minute: 0),
+      initialTime: initial,
+      builder: (ctx, child) {
+        return MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: false),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
     );
-    if (picked == null) return;
-    final formatted =
-        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    if (!_scheduleTimes.contains(formatted)) {
-      setState(() {
-        _scheduleTimes = [..._scheduleTimes, formatted]..sort();
-      });
+    if (picked == null || !mounted) return;
+
+    final formatted = formatTimeOfDay24h(picked);
+    final updated = List<String>.from(_scheduleTimes);
+    if (editIndex != null) {
+      if (updated.asMap().entries.any(
+        (e) => e.key != editIndex && e.value == formatted,
+      )) {
+        updated.removeAt(editIndex);
+      } else {
+        updated[editIndex] = formatted;
+      }
+    } else if (!updated.contains(formatted)) {
+      updated.add(formatted);
     }
+    updated.sort();
+    setState(() => _scheduleTimes = updated);
+    _persistDraft();
+  }
+
+  void _togglePresetTime(String hhMm) {
+    final updated = List<String>.from(_scheduleTimes);
+    if (updated.contains(hhMm)) {
+      updated.remove(hhMm);
+    } else {
+      updated.add(hhMm);
+      updated.sort();
+    }
+    setState(() => _scheduleTimes = updated);
+    _persistDraft();
+  }
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    setState(() => _photoError = null);
+    PickedMedicinePhoto? picked;
+    try {
+      if (widget.onPickMedicineImage != null) {
+        picked = await widget.onPickMedicineImage!(source);
+      } else {
+        final xFile = await ImagePicker().pickImage(
+          source: source,
+          maxWidth: 480,
+          maxHeight: 480,
+          imageQuality: 78,
+        );
+        if (xFile != null) {
+          final bytes = await xFile.readAsBytes();
+          picked = PickedMedicinePhoto(fileName: xFile.name, bytes: bytes);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _photoError = 'Unable to load image: $e');
+      }
+      return;
+    }
+
+    if (picked == null || !mounted) return;
+    final validationError = AuthValidators.validateProfileImageFile(
+      fileName: picked.fileName,
+      byteLength: picked.bytes.length,
+    );
+    if (validationError != null) {
+      setState(() => _photoError = validationError);
+      return;
+    }
+
+    setState(() {
+      _photoBase64 = base64Encode(picked!.bytes);
+      _photoError = null;
+    });
   }
 
   Future<void> _save() async {
@@ -208,6 +317,7 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
           startDate: _startDate,
           endDate: _endDate,
           colorValue: _colorValue,
+          photoBase64: _photoBase64,
         );
       } else {
         await controller.updateMedicine(
@@ -229,6 +339,8 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
             endDate: _endDate,
             clearEndDate: _endDate == null,
             colorValue: _colorValue,
+            photoBase64: _photoBase64,
+            clearPhotoBase64: _photoBase64 == null,
           ),
         );
       }
@@ -250,6 +362,11 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final dangerColor = isDark ? Colors.red.shade300 : Colors.red.shade700;
+
     return PopScope(
       canPop: _saved || !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, _) async {
@@ -269,6 +386,105 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          MedicinePhotoAvatar(
+                            medicineName: _nameCtrl.text.trim().isEmpty
+                                ? 'Medicine Photo'
+                                : _nameCtrl.text.trim(),
+                            accentColor: Color(_colorValue),
+                            photoBase64: _photoBase64,
+                            subtitle: _instructionsCtrl.text.trim(),
+                            size: 64,
+                            borderRadius: 16,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Medicine Photo',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _photoBase64 != null
+                                      ? 'Tap photo to preview full size'
+                                      : 'Add a pill or bottle photo so you recognize it fast',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: _saving
+                                ? null
+                                : () => _pickPhoto(ImageSource.camera),
+                            icon: const Icon(
+                              Icons.photo_camera_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Camera'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _saving
+                                ? null
+                                : () => _pickPhoto(ImageSource.gallery),
+                            icon: const Icon(
+                              Icons.photo_library_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Gallery'),
+                          ),
+                          if (_photoBase64 != null)
+                            TextButton.icon(
+                              onPressed: _saving
+                                  ? null
+                                  : () => setState(() => _photoBase64 = null),
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: dangerColor,
+                              ),
+                              label: Text(
+                                'Remove',
+                                style: TextStyle(color: dangerColor),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (_photoError != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          _photoError!,
+                          style: TextStyle(fontSize: 12, color: dangerColor),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _nameCtrl,
                 decoration: const InputDecoration(
@@ -276,6 +492,7 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
                   hintText: 'e.g., Metformin',
                 ),
                 textCapitalization: TextCapitalization.words,
+                onChanged: (_) => setState(() {}),
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
               ),
@@ -307,7 +524,10 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
                           )
                           .toList(),
                       onChanged: (v) {
-                        if (v != null) setState(() => _unit = v);
+                        if (v != null) {
+                          setState(() => _unit = v);
+                          _persistDraft();
+                        }
                       },
                     ),
                   ),
@@ -381,34 +601,95 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Reminder Times',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Reminder Times',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Text(
+                          'Tap any time to edit · 12-hour format',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                     TextButton.icon(
-                      onPressed: _pickTime,
+                      onPressed: () => _pickOrEditTime(),
                       icon: const Icon(Icons.add_alarm),
                       label: const Text('Add Time'),
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                if (_scheduleTimes.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_outlined,
+                            color: colorScheme.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'No times set yet. Tap "Add Time" or pick a quick preset below.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: _scheduleTimes.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final time = entry.value;
+                      return InputChip(
+                        avatar: const Icon(Icons.access_time_rounded, size: 16),
+                        label: Text(formatScheduleTime12h(time)),
+                        tooltip: 'Tap to edit time',
+                        onPressed: () => _pickOrEditTime(editIndex: idx),
+                        onDeleted: () {
+                          setState(() {
+                            _scheduleTimes = List<String>.from(_scheduleTimes)
+                              ..removeAt(idx);
+                          });
+                          _persistDraft();
+                        },
+                      );
+                    }).toList(),
+                  ),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
-                  children: _scheduleTimes.map((time) {
-                    return InputChip(
-                      label: Text(time),
-                      onDeleted: _scheduleTimes.length > 1
-                          ? () => setState(() => _scheduleTimes.remove(time))
-                          : null,
+                  children: _quickPresetTimes.map((preset) {
+                    final selected = _scheduleTimes.contains(preset);
+                    return FilterChip(
+                      label: Text(formatScheduleTime12h(preset)),
+                      selected: selected,
+                      onSelected: (_) => _togglePresetTime(preset),
                     );
                   }).toList(),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               const Text(
                 'Tag Color',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),

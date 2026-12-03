@@ -298,8 +298,16 @@ class DashboardScreen extends ConsumerWidget {
                   itemCount: todayDoses.length,
                   itemBuilder: (context, index) {
                     final dose = todayDoses[index];
+                    final allMeds =
+                        ref.watch(medicinesProvider).asData?.value ??
+                        activeMeds;
+                    final medPhoto = allMeds
+                        .where((m) => m.id == dose.medicineId)
+                        .firstOrNull
+                        ?.photoBase64;
                     return DoseCard(
                       dose: dose,
+                      medicinePhotoBase64: medPhoto,
                       onMarkTaken: () =>
                           controller.markDoseStatus(dose.id, DoseStatus.taken),
                       onSkip: () => controller.markDoseStatus(

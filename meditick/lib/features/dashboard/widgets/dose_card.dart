@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:meditick/core/theme/app_theme.dart';
+import 'package:meditick/features/medicines/widgets/medicine_photo_preview.dart';
 import 'package:meditick/models/dose_record.dart';
 import 'package:meditick/models/dose_status.dart';
 
@@ -11,12 +12,14 @@ class DoseCard extends StatelessWidget {
     required this.onMarkTaken,
     required this.onSkip,
     required this.onResetScheduled,
+    this.medicinePhotoBase64,
   });
 
   final DoseRecord dose;
   final VoidCallback onMarkTaken;
   final VoidCallback onSkip;
   final VoidCallback onResetScheduled;
+  final String? medicinePhotoBase64;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +96,17 @@ class DoseCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
+            if (decodeMedicinePhoto(medicinePhotoBase64) != null) ...[
+              MedicinePhotoAvatar(
+                medicineName: dose.medicineName,
+                accentColor: badgeFg,
+                photoBase64: medicinePhotoBase64,
+                subtitle: '${dose.dosage} · $timeLabel',
+                size: 46,
+                borderRadius: 12,
+              ),
+              const SizedBox(width: 10),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
