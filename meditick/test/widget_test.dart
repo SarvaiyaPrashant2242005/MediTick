@@ -347,6 +347,10 @@ void main() {
       expect(find.text('8:00 AM'), findsOneWidget);
       expect(find.text('8:00 PM'), findsOneWidget);
       expect(find.text('9:00 AM'), findsOneWidget);
+      expect(find.text('Morning'), findsNWidgets(2));
+      expect(find.text('Evening'), findsOneWidget);
+      expect(find.byIcon(Icons.wb_sunny_rounded), findsNWidgets(2));
+      expect(find.byIcon(Icons.wb_twilight_rounded), findsOneWidget);
       expect(find.text('All (2)'), findsOneWidget);
       expect(find.text('Active (1)'), findsOneWidget);
       expect(find.text('Paused (1)'), findsOneWidget);

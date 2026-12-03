@@ -267,9 +267,14 @@ class _InteractiveMedicineCard extends StatelessWidget {
     final statusBadgeFg = med.isPaused
         ? colorScheme.onSurfaceVariant
         : (isDark ? const Color(0xFF6EE7B7) : Colors.green.shade800);
+    final instructionIcon = instructionVisualIcon(med.instructions);
+    final takeColor = isDark
+        ? const Color(0xFF22C55E)
+        : const Color(0xFF15803D);
+    final takeFg = isDark ? const Color(0xFF052E16) : Colors.white;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTapCard,
@@ -280,7 +285,7 @@ class _InteractiveMedicineCard extends StatelessWidget {
                 color: med.isPaused
                     ? accentColor.withValues(alpha: 0.4)
                     : accentColor,
-                width: 4,
+                width: 5,
               ),
             ),
           ),
@@ -296,110 +301,238 @@ class _InteractiveMedicineCard extends StatelessWidget {
                       medicineName: med.name,
                       accentColor: accentColor,
                       photoBase64: med.photoBase64,
+                      fallbackIcon: medicineUnitIcon(med.unit),
                       subtitle: med.instructions?.trim().isNotEmpty == true
                           ? '$subtitleSummary · ${med.instructions}'
                           : subtitleSummary,
-                      size: 56,
-                      borderRadius: 14,
+                      size: 72,
+                      borderRadius: 16,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Expanded(
-                                child: Text(
-                                  med.name,
-                                  style: TextStyle(
-                                    fontSize: 16.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: med.isPaused
-                                        ? colorScheme.onSurfaceVariant
-                                        : colorScheme.onSurface,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
-                                  vertical: 2,
+                                  vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
                                   color: statusBadgeBg,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      med.isPaused
+                                          ? Icons.pause_circle_outline_rounded
+                                          : Icons.check_circle_rounded,
+                                      size: 13,
+                                      color: statusBadgeFg,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      med.isPaused ? 'Paused' : 'Active',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: statusBadgeFg,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Spacer(),
+                              Switch(
+                                value: !med.isPaused,
+                                onChanged: onTogglePaused,
+                              ),
+                            ],
+                          ),
+                          Text(
+                            med.name,
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: med.isPaused
+                                  ? colorScheme.onSurfaceVariant
+                                  : colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              Icon(
+                                medicineUnitIcon(med.unit),
+                                size: 15,
+                                color: accentColor,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
                                 child: Text(
-                                  med.isPaused ? 'Paused' : 'Active',
+                                  subtitleSummary,
                                   style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: statusBadgeFg,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            subtitleSummary,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          if (med.instructions != null &&
-                              med.instructions!.trim().isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.notes_rounded,
-                                  size: 14,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    med.instructions!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
                         ],
                       ),
                     ),
-                    Switch(value: !med.isPaused, onChanged: onTogglePaused),
                   ],
                 ),
-                if (med.scheduleTimes.isNotEmpty) ...[
+                if (med.instructions != null &&
+                    med.instructions!.trim().isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: med.scheduleTimes.map((t) {
-                      return ActionChip(
-                        avatar: Icon(
-                          Icons.alarm_rounded,
-                          size: 15,
-                          color: med.isPaused
-                              ? colorScheme.onSurfaceVariant
-                              : accentColor,
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1D2D25)
+                          : const Color(0xFFF3F6F4),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          instructionIcon ?? Icons.info_outline_rounded,
+                          size: 17,
+                          color: accentColor,
                         ),
-                        label: Text(formatScheduleTime12h(t)),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: onTapCard,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            med.instructions!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (med.scheduleTimes.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: med.scheduleTimes.map((t) {
+                      final period = dayPeriodVisualForSchedule(t);
+                      final tileBg = period.background(isDark);
+                      final tileFg = period.foreground(isDark);
+                      return InkWell(
+                        onTap: onTapCard,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: med.isPaused
+                                ? (isDark
+                                      ? const Color(0xFF1D2822)
+                                      : Colors.grey.shade100)
+                                : tileBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: med.isPaused
+                                  ? colorScheme.outlineVariant
+                                  : tileFg.withValues(alpha: 0.28),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                period.icon,
+                                size: 20,
+                                color: med.isPaused
+                                    ? colorScheme.onSurfaceVariant
+                                    : tileFg,
+                              ),
+                              const SizedBox(width: 7),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    period.label,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: med.isPaused
+                                          ? colorScheme.onSurfaceVariant
+                                          : tileFg,
+                                    ),
+                                  ),
+                                  Text(
+                                    formatScheduleTime12h(t),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: med.isPaused
+                                          ? colorScheme.onSurfaceVariant
+                                          : tileFg,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       );
                     }).toList(),
+                  ),
+                ] else if (med.frequency == MedicineFrequency.asNeeded) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF1D2D25)
+                          : const Color(0xFFEEF7F4),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.touch_app_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Take whenever needed',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
                 const Divider(height: 18),
@@ -407,33 +540,37 @@ class _InteractiveMedicineCard extends StatelessWidget {
                   children: [
                     if (onTakeNextDose != null &&
                         nextScheduledDose != null) ...[
-                      FilledButton.tonalIcon(
+                      FilledButton.icon(
                         onPressed: onTakeNextDose,
                         style: FilledButton.styleFrom(
+                          backgroundColor: takeColor,
+                          foregroundColor: takeFg,
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                            horizontal: 14,
+                            vertical: 10,
                           ),
                           minimumSize: Size.zero,
                         ),
-                        icon: const Icon(Icons.check_rounded, size: 16),
+                        icon: const Icon(Icons.check_circle_rounded, size: 18),
                         label: Text(
                           'Take ${DateFormat.jm().format(nextScheduledDose!.scheduledTime.toLocal())}',
                         ),
                       ),
                     ] else if (onLogAsNeeded != null) ...[
-                      FilledButton.tonalIcon(
+                      FilledButton.icon(
                         onPressed: onLogAsNeeded,
                         style: FilledButton.styleFrom(
+                          backgroundColor: takeColor,
+                          foregroundColor: takeFg,
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
+                            horizontal: 14,
+                            vertical: 10,
                           ),
                           minimumSize: Size.zero,
                         ),
-                        icon: const Icon(Icons.add_task_rounded, size: 16),
+                        icon: const Icon(Icons.check_circle_rounded, size: 18),
                         label: const Text('Log Dose'),
                       ),
                     ] else ...[
@@ -441,7 +578,7 @@ class _InteractiveMedicineCard extends StatelessWidget {
                         med.syncStatus == SyncStatus.synced
                             ? Icons.cloud_done_outlined
                             : Icons.cloud_upload_outlined,
-                        size: 14,
+                        size: 15,
                         color: colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 5),
@@ -454,11 +591,20 @@ class _InteractiveMedicineCard extends StatelessWidget {
                       ),
                     ],
                     const Spacer(),
-                    TextButton.icon(
+                    OutlinedButton.icon(
                       onPressed: onTapCard,
-                      icon: const Icon(Icons.edit_outlined, size: 17),
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                      ),
+                      icon: const Icon(Icons.edit_outlined, size: 16),
                       label: const Text('Edit'),
                     ),
+                    const SizedBox(width: 4),
                     IconButton(
                       tooltip: 'Delete medicine',
                       onPressed: onDelete,

@@ -70,6 +70,7 @@ class MedicinePhotoAvatar extends StatelessWidget {
     required this.accentColor,
     this.photoBase64,
     this.subtitle,
+    this.fallbackIcon = Icons.medication_rounded,
     this.size = 52,
     this.borderRadius = 14,
   });
@@ -78,6 +79,7 @@ class MedicinePhotoAvatar extends StatelessWidget {
   final Color accentColor;
   final String? photoBase64;
   final String? subtitle;
+  final IconData fallbackIcon;
   final double size;
   final double borderRadius;
 
@@ -93,11 +95,7 @@ class MedicinePhotoAvatar extends StatelessWidget {
           borderRadius: BorderRadius.circular(borderRadius),
           border: Border.all(color: accentColor.withValues(alpha: 0.45)),
         ),
-        child: Icon(
-          Icons.medication_rounded,
-          color: accentColor,
-          size: size * 0.5,
-        ),
+        child: Icon(fallbackIcon, color: accentColor, size: size * 0.52),
       );
     }
 
