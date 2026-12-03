@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meditick/models/medicine.dart';
 import 'package:meditick/models/medicine_frequency.dart';
 import 'package:meditick/providers/app_state_providers.dart';
+import 'package:meditick/providers/service_providers.dart';
 
 class AddEditMedicineScreen extends ConsumerStatefulWidget {
   const AddEditMedicineScreen({super.key, this.existing});
@@ -96,21 +99,58 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
   void initState() {
     super.initState();
     final m = widget.existing;
-    _nameCtrl = TextEditingController(text: m?.name ?? '');
-    _dosageCtrl = TextEditingController(text: m?.dosage ?? '1');
-    _instructionsCtrl = TextEditingController(text: m?.instructions ?? '');
-    _intervalCtrl = TextEditingController(text: '${m?.intervalDays ?? 2}');
-    _unit = m?.unit ?? 'tablet';
+    final draft = m == null
+        ? ref.read(settingsRepositoryProvider).getMedicineDraft()
+        : null;
+    _nameCtrl = TextEditingController(
+      text: m?.name ?? (draft?['name'] as String?) ?? '',
+    );
+    _dosageCtrl = TextEditingController(
+      text: m?.dosage ?? (draft?['dosage'] as String?) ?? '1',
+    );
+    _instructionsCtrl = TextEditingController(
+      text: m?.instructions ?? (draft?['instructions'] as String?) ?? '',
+    );
+    _intervalCtrl = TextEditingController(
+      text: '${m?.intervalDays ?? (draft?['intervalDays'] as int?) ?? 2}',
+    );
+    _unit = m?.unit ?? (draft?['unit'] as String?) ?? 'tablet';
     _frequency = m?.frequency ?? MedicineFrequency.daily;
     _scheduleTimes = List<String>.from(m?.scheduleTimes ?? const ['08:00']);
     _weekdays = Set<int>.from(m?.weekdays ?? const [1, 2, 3, 4, 5, 6, 7]);
     _startDate = m?.startDate ?? DateTime.now();
     _endDate = m?.endDate;
     _colorValue = m?.colorValue ?? _colors.first;
+
+    if (m == null) {
+      _nameCtrl.addListener(_persistDraft);
+      _dosageCtrl.addListener(_persistDraft);
+      _instructionsCtrl.addListener(_persistDraft);
+      _intervalCtrl.addListener(_persistDraft);
+    }
+  }
+
+  void _persistDraft() {
+    if (_saved || widget.existing != null) return;
+    unawaited(
+      ref.read(settingsRepositoryProvider).saveMedicineDraft({
+        'name': _nameCtrl.text,
+        'dosage': _dosageCtrl.text,
+        'instructions': _instructionsCtrl.text,
+        'intervalDays': int.tryParse(_intervalCtrl.text.trim()) ?? 2,
+        'unit': _unit,
+      }),
+    );
   }
 
   @override
   void dispose() {
+    if (widget.existing == null) {
+      _nameCtrl.removeListener(_persistDraft);
+      _dosageCtrl.removeListener(_persistDraft);
+      _instructionsCtrl.removeListener(_persistDraft);
+      _intervalCtrl.removeListener(_persistDraft);
+    }
     _nameCtrl.dispose();
     _dosageCtrl.dispose();
     _instructionsCtrl.dispose();
@@ -195,7 +235,12 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
 
       if (mounted) {
         _saved = true;
-        Navigator.of(context).pop(true);
+        if (widget.existing == null) {
+          await ref.read(settingsRepositoryProvider).saveMedicineDraft(null);
+        }
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -211,6 +256,9 @@ class _AddEditMedicineScreenState extends ConsumerState<AddEditMedicineScreen> {
         if (didPop) return;
         final navigator = Navigator.of(context);
         if (await _confirmDiscard()) {
+          if (widget.existing == null) {
+            await ref.read(settingsRepositoryProvider).saveMedicineDraft(null);
+          }
           navigator.pop();
         }
       },

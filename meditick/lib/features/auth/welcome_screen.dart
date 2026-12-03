@@ -174,8 +174,8 @@ class WelcomeScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
                           children: [
                             TextButton(
                               onPressed: isBusy
@@ -188,6 +188,7 @@ class WelcomeScreen extends ConsumerWidget {
                                     },
                               child: const Text(
                                 'Already have an account? Sign In',
+                                textAlign: TextAlign.center,
                               ),
                             ),
                           ],

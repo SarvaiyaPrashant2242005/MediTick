@@ -3,7 +3,9 @@ import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.isOffline = false});
+
+  final bool isOffline;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -91,6 +93,30 @@ class _SplashScreenState extends State<SplashScreen>
                       color: AppTheme.primaryGreen,
                     ),
                   ),
+                  if (widget.isOffline) ...[
+                    const SizedBox(height: 16),
+                    Semantics(
+                      label: 'Offline mode: local storage ready',
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.lightGreen,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'Offline mode · Local data ready',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.darkGreen,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

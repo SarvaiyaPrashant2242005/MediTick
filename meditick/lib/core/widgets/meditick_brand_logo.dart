@@ -36,6 +36,8 @@ class MediTickBrandLogo extends StatelessWidget {
           'assets/MetTick.png',
           width: size,
           height: size,
+          cacheWidth: 256,
+          filterQuality: FilterQuality.medium,
           fit: BoxFit.cover,
           semanticLabel: 'MediTick App Icon',
           errorBuilder: (_, _, _) => Container(

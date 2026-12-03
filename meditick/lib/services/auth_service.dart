@@ -37,6 +37,8 @@ class AuthService {
   AuthService(this._firebaseService, {FirebaseAuth? firebaseAuth})
     : _firebaseAuthOverride = firebaseAuth;
 
+  static const Duration _authTimeout = Duration(seconds: 20);
+
   final FirebaseService _firebaseService;
   final FirebaseAuth? _firebaseAuthOverride;
 
@@ -145,10 +147,19 @@ class AuthService {
 
     final normalizedEmail = email.trim().toLowerCase();
     try {
-      final result = await auth.createUserWithEmailAndPassword(
-        email: normalizedEmail,
-        password: password,
-      );
+      final result = await auth
+          .createUserWithEmailAndPassword(
+            email: normalizedEmail,
+            password: password,
+          )
+          .timeout(
+            _authTimeout,
+            onTimeout: () => throw const AuthException(
+              code: 'timeout',
+              message:
+                  'Request timed out. Please check your internet connection.',
+            ),
+          );
       final user = result.user;
       if (user == null) {
         throw const AuthException(
@@ -197,7 +208,16 @@ class AuthService {
         email: normalizedEmail,
         password: password,
       );
-      final result = await current.linkWithCredential(cred);
+      final result = await current
+          .linkWithCredential(cred)
+          .timeout(
+            _authTimeout,
+            onTimeout: () => throw const AuthException(
+              code: 'timeout',
+              message:
+                  'Request timed out. Please check your internet connection.',
+            ),
+          );
       final user = result.user ?? current;
       await user.updateDisplayName(fullName.trim());
       if (!user.emailVerified) {
@@ -243,10 +263,19 @@ class AuthService {
     }
 
     try {
-      final result = await auth.signInWithEmailAndPassword(
-        email: email.trim().toLowerCase(),
-        password: password,
-      );
+      final result = await auth
+          .signInWithEmailAndPassword(
+            email: email.trim().toLowerCase(),
+            password: password,
+          )
+          .timeout(
+            _authTimeout,
+            onTimeout: () => throw const AuthException(
+              code: 'timeout',
+              message:
+                  'Login timed out. Please check your internet connection.',
+            ),
+          );
       return _mapUser(result.user);
     } on FirebaseAuthException catch (e) {
       throw mapFirebaseAuthException(e);
@@ -263,7 +292,16 @@ class AuthService {
     }
 
     try {
-      await auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
+      await auth
+          .sendPasswordResetEmail(email: email.trim().toLowerCase())
+          .timeout(
+            _authTimeout,
+            onTimeout: () => throw const AuthException(
+              code: 'timeout',
+              message:
+                  'Reset request timed out. Please check your internet connection.',
+            ),
+          );
     } on FirebaseAuthException catch (e) {
       throw mapFirebaseAuthException(e);
     }
@@ -378,7 +416,17 @@ class AuthService {
         'This account has been disabled. Please contact support.',
       'too-many-requests' =>
         'Too many attempts. Please wait a moment and try again.',
-      'network-request-failed' || 'timeout' || 'unavailable' =>
+      '400' || 'invalid-argument' =>
+        'Invalid request format (400). Please check your entered details.',
+      '401' || 'unauthenticated' =>
+        'Authentication required (401). Please sign in again.',
+      '403' || 'permission-denied' || 'app-not-authorized' =>
+        'Access denied (403). Your account or app lacks permission for this action.',
+      '500' || '503' || 'unavailable' =>
+        'Service temporarily unavailable (500). Please try again shortly.',
+      'timeout' =>
+        'Request timed out. Please check your internet connection and try again.',
+      'network-request-failed' =>
         'Network error. Please check your internet connection and try again.',
       'requires-recent-login' =>
         'For your security, please enter your password again to continue.',

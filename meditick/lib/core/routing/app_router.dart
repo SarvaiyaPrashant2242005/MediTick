@@ -13,6 +13,7 @@ import 'package:meditick/models/auth_state.dart';
 import 'package:meditick/providers/app_state_providers.dart';
 import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/providers/service_providers.dart';
+import 'package:meditick/services/connectivity_service.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -132,7 +133,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) => const SplashScreen(),
+        builder: (context, state) => Consumer(
+          builder: (context, innerRef, _) {
+            final conn = innerRef
+                .watch(connectivityStatusProvider)
+                .asData
+                ?.value;
+            return SplashScreen(isOffline: conn == ConnectionStatus.offline);
+          },
+        ),
       ),
       GoRoute(
         path: AppRoutes.onboarding,

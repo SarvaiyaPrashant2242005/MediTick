@@ -28,7 +28,8 @@ class DashboardScreen extends ConsumerWidget {
     final syncState = ref.watch(syncStateProvider).asData?.value;
     final authState = ref.watch(authControllerProvider);
     final controller = ref.read(mediTickControllerProvider);
-    final dateLabel = DateFormat.yMMMEd().format(DateTime.now());
+    final localeTag = Localizations.maybeLocaleOf(context)?.toLanguageTag();
+    final dateLabel = DateFormat.yMMMEd(localeTag).format(DateTime.now());
     final firstName = (authState.profile?.fullName ?? '')
         .trim()
         .split(' ')
@@ -75,161 +76,201 @@ class DashboardScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () => controller.syncNow(),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (syncState?.syncError != null &&
-                !(syncState!.syncError!.toLowerCase().contains('offline'))) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.amber.shade300),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.cloud_sync_outlined,
-                      size: 20,
-                      color: Colors.amber.shade900,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        syncState.syncError!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Colors.amber.shade900,
-                        ),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  if (syncState?.syncError != null &&
+                      !(syncState!.syncError!.toLowerCase().contains(
+                        'offline',
+                      ))) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                    ),
-                    TextButton(
-                      onPressed: () =>
-                          controller.syncNow(forceRetryFailed: true),
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            AdherenceSummaryCard(todayDoses: todayDoses, stats: stats),
-            const SizedBox(height: 20),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              children: [
-                const Text(
-                  'Today’s Doses',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: () =>
-                          ref.read(navigationTabProvider.notifier).setTab(2),
-                      child: const Text('By Date'),
-                    ),
-                    TextButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AddEditMedicineScreen(),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.amber.shade300),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.cloud_sync_outlined,
+                            size: 20,
+                            color: Colors.amber.shade900,
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add Medicine'),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              syncState.syncError!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.amber.shade900,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                controller.syncNow(forceRetryFailed: true),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (dosesAsync.isLoading && todayDoses.isEmpty)
-              const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              )
-            else if (todayDoses.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
+                  AdherenceSummaryCard(todayDoses: todayDoses, stats: stats),
+                  const SizedBox(height: 20),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
                     children: [
-                      Icon(
-                        Icons.medication_liquid_outlined,
-                        size: 40,
-                        color: AppTheme.secondaryGreen,
-                      ),
-                      const SizedBox(height: 10),
                       const Text(
-                        'No doses scheduled today',
+                        'Today’s Doses',
                         style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Add a medicine to start offline-first reminders and dose tracking.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.shade600),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton(
+                            onPressed: () => ref
+                                .read(navigationTabProvider.notifier)
+                                .setTab(2),
+                            child: const Text('By Date'),
+                          ),
+                          TextButton.icon(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const AddEditMedicineScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add Medicine'),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  if (dosesAsync.isLoading && todayDoses.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    )
+                  else if (todayDoses.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.medication_liquid_outlined,
+                              size: 40,
+                              color: AppTheme.secondaryGreen,
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'No doses scheduled today',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Add a medicine to start offline-first reminders and dose tracking.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+            if (!(dosesAsync.isLoading && todayDoses.isEmpty) &&
+                todayDoses.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList.builder(
+                  itemCount: todayDoses.length,
+                  itemBuilder: (context, index) {
+                    final dose = todayDoses[index];
+                    return DoseCard(
+                      dose: dose,
+                      onMarkTaken: () =>
+                          controller.markDoseStatus(dose.id, DoseStatus.taken),
+                      onSkip: () => controller.markDoseStatus(
+                        dose.id,
+                        DoseStatus.skipped,
+                      ),
+                      onResetScheduled: () => controller.markDoseStatus(
+                        dose.id,
+                        DoseStatus.scheduled,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            if (prnMeds.isNotEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                sliver: SliverList(
+                  delegate: SliverChildListDelegate([
+                    const Text(
+                      'As-Needed Medicines',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: prnMeds.map((med) {
+                        return ActionChip(
+                          avatar: const Icon(
+                            Icons.add_circle_outline,
+                            size: 18,
+                          ),
+                          label: Text(
+                            '${med.name} (${med.dosage} ${med.unit})',
+                          ),
+                          onPressed: () async {
+                            await controller.logAsNeededDose(med);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Logged ${med.name} as taken'),
+                                ),
+                              );
+                            }
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ]),
                 ),
               )
             else
-              ...todayDoses.map(
-                (dose) => DoseCard(
-                  dose: dose,
-                  onMarkTaken: () =>
-                      controller.markDoseStatus(dose.id, DoseStatus.taken),
-                  onSkip: () =>
-                      controller.markDoseStatus(dose.id, DoseStatus.skipped),
-                  onResetScheduled: () =>
-                      controller.markDoseStatus(dose.id, DoseStatus.scheduled),
-                ),
-              ),
-            if (prnMeds.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              const Text(
-                'As-Needed Medicines',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: prnMeds.map((med) {
-                  return ActionChip(
-                    avatar: const Icon(Icons.add_circle_outline, size: 18),
-                    label: Text('${med.name} (${med.dosage} ${med.unit})'),
-                    onPressed: () async {
-                      await controller.logAsNeededDose(med);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Logged ${med.name} as taken'),
-                          ),
-                        );
-                      }
-                    },
-                  );
-                }).toList(),
-              ),
-            ],
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
           ],
         ),
       ),

@@ -143,40 +143,53 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 ),
                 child: Row(
                   children: [
-                    Hero(
-                      tag: 'meditick-brand-badge',
-                      child: Material(
-                        color: Colors.transparent,
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            MediTickBrandLogo(size: 36, borderRadius: 10),
-                            SizedBox(width: 8),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'MediTick',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 16,
-                                    color: AppTheme.darkGreen,
-                                  ),
+                    Expanded(
+                      child: Hero(
+                        tag: 'meditick-brand-badge',
+                        child: Material(
+                          color: Colors.transparent,
+                          child: Row(
+                            children: [
+                              const MediTickBrandLogo(
+                                size: 36,
+                                borderRadius: 10,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      'MediTick',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 16,
+                                        color: Theme.of(
+                                          context,
+                                        ).textTheme.titleLarge?.color,
+                                      ),
+                                    ),
+                                    const Text(
+                                      'Stay on Time. Stay Consistent.',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppTheme.secondaryText,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  'Stay on Time. Stay Consistent.',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: AppTheme.secondaryText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 8),
                     TextButton(
                       onPressed: _completing ? null : _finishOnboarding,
                       child: const Text('Skip'),
@@ -220,7 +233,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                       child: child,
                                     );
                                   },
-                                  child: _buildIllustration(index),
+                                  child: ExcludeSemantics(
+                                    child: MediaQuery.withClampedTextScaling(
+                                      maxScaleFactor: 1.15,
+                                      child: _buildIllustration(index),
+                                    ),
+                                  ),
                                 ),
                                 const SizedBox(height: 28),
                                 AnimatedOpacity(

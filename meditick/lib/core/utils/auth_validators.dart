@@ -108,6 +108,32 @@ class AuthValidators {
     return null;
   }
 
+  static const int maxProfileImageBytes = 5 * 1024 * 1024;
+  static const List<String> allowedImageExtensions = [
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.webp',
+  ];
+
+  static String? validateProfileImageFile({
+    required String fileName,
+    required int byteLength,
+  }) {
+    final lower = fileName.trim().toLowerCase();
+    final hasValidExt = allowedImageExtensions.any(lower.endsWith);
+    if (!hasValidExt) {
+      return 'Unsupported image format. Choose JPG, JPEG, PNG, or WEBP.';
+    }
+    if (byteLength <= 0) {
+      return 'Selected image file is empty.';
+    }
+    if (byteLength > maxProfileImageBytes) {
+      return 'Image must be 5 MB or smaller.';
+    }
+    return null;
+  }
+
   static PasswordStrength evaluatePasswordStrength(String password) {
     if (password.isEmpty) return PasswordStrength.empty;
 

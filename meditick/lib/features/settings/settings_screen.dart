@@ -115,9 +115,10 @@ class SettingsScreen extends ConsumerWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    final localeTag = Localizations.maybeLocaleOf(context)?.toLanguageTag();
     final lastSyncText = lastSync == null
         ? 'Never synced'
-        : DateFormat.yMMMd().add_jm().format(lastSync.toLocal());
+        : DateFormat.yMMMd(localeTag).add_jm().format(lastSync.toLocal());
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),

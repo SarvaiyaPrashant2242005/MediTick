@@ -16,4 +16,6 @@ class HiveBoxes {
   static const String pendingGuestMergeKey = 'pending_guest_merge';
   static const String passwordResetSentAtKey = 'password_reset_sent_at';
   static const String themeModeKey = 'app_theme_mode';
+  static const String profilePhotoPrefix = 'profile_photo_b64_';
+  static const String draftMedicineKey = 'draft_medicine_form';
 }

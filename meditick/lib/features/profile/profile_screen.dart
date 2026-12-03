@@ -1,15 +1,31 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/utils/auth_validators.dart';
 import 'package:meditick/core/widgets/blur_validated_field.dart';
 import 'package:meditick/features/auth/widgets/guest_upgrade_banner.dart';
 import 'package:meditick/providers/auth_provider.dart';
+import 'package:meditick/providers/service_providers.dart';
+
+class PickedProfilePhoto {
+  const PickedProfilePhoto({required this.fileName, required this.bytes});
+
+  final String fileName;
+  final Uint8List bytes;
+}
+
+typedef ProfileImagePickCallback = Future<PickedProfilePhoto?> Function();
 
 class ProfileScreen extends ConsumerStatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.onPickProfileImage});
+
+  final ProfileImagePickCallback? onPickProfileImage;
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -23,15 +39,63 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   bool _initializedFields = false;
   String _savedName = '';
   String _savedPhoto = '';
+  String? _savedLocalPhotoB64;
+  Uint8List? _pendingLocalPhotoBytes;
+  String? _photoPickError;
 
   bool get _isDirty =>
       _initializedFields &&
-      (_nameCtrl.text != _savedName || _photoCtrl.text != _savedPhoto);
+      (_nameCtrl.text != _savedName ||
+          _photoCtrl.text != _savedPhoto ||
+          _pendingLocalPhotoBytes != null);
 
   void _discardChanges() {
     setState(() {
       _nameCtrl.text = _savedName;
       _photoCtrl.text = _savedPhoto;
+      _pendingLocalPhotoBytes = null;
+      _photoPickError = null;
+    });
+  }
+
+  Future<void> _pickAndValidatePhoto() async {
+    setState(() => _photoPickError = null);
+    PickedProfilePhoto? picked;
+    try {
+      if (widget.onPickProfileImage != null) {
+        picked = await widget.onPickProfileImage!();
+      } else {
+        final xFile = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 512,
+          maxHeight: 512,
+          imageQuality: 82,
+        );
+        if (xFile != null) {
+          final bytes = await xFile.readAsBytes();
+          picked = PickedProfilePhoto(fileName: xFile.name, bytes: bytes);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _photoPickError = 'Unable to pick image: $e');
+      }
+      return;
+    }
+
+    if (picked == null || !mounted) return;
+    final validationError = AuthValidators.validateProfileImageFile(
+      fileName: picked.fileName,
+      byteLength: picked.bytes.length,
+    );
+    if (validationError != null) {
+      setState(() => _photoPickError = validationError);
+      return;
+    }
+
+    setState(() {
+      _pendingLocalPhotoBytes = picked!.bytes;
+      _photoPickError = null;
     });
   }
 
@@ -70,6 +134,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     try {
+      final uid = ref.read(authControllerProvider).uid;
+      if (uid != null &&
+          _pendingLocalPhotoBytes != null &&
+          ref.read(databaseServiceProvider).isInitialized) {
+        final b64 = base64Encode(_pendingLocalPhotoBytes!);
+        await ref
+            .read(settingsRepositoryProvider)
+            .setProfilePhotoBase64(uid, b64);
+        _savedLocalPhotoB64 = b64;
+      }
+
       final ok = await ref
           .read(authControllerProvider.notifier)
           .updateProfile(fullName: _nameCtrl.text, photoUrl: _photoCtrl.text);
@@ -78,6 +153,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           setState(() {
             _savedName = _nameCtrl.text.trim();
             _savedPhoto = _photoCtrl.text.trim();
+            _pendingLocalPhotoBytes = null;
           });
         }
         ScaffoldMessenger.of(context).showSnackBar(
@@ -199,23 +275,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       _savedPhoto = profile.photoUrl ?? '';
       _nameCtrl.text = _savedName;
       _photoCtrl.text = _savedPhoto;
+      if (ref.read(databaseServiceProvider).isInitialized) {
+        _savedLocalPhotoB64 = ref
+            .read(settingsRepositoryProvider)
+            .getProfilePhotoBase64(profile.uid);
+      }
       _initializedFields = true;
     }
 
+    final Uint8List? savedLocalBytes = _savedLocalPhotoB64 != null
+        ? base64Decode(_savedLocalPhotoB64!)
+        : null;
     final avatarUrl = profile?.photoUrl;
     final hasValidAvatarUrl =
         avatarUrl != null &&
         AuthValidators.validateOptionalPhotoUrl(avatarUrl) == null;
+    final ImageProvider? headerAvatarProvider = savedLocalBytes != null
+        ? MemoryImage(savedLocalBytes)
+        : (hasValidAvatarUrl ? NetworkImage(avatarUrl) : null);
+
     final previewUrl = _photoCtrl.text.trim();
     final hasValidPreviewUrl =
         previewUrl.isNotEmpty &&
         AuthValidators.validateOptionalPhotoUrl(previewUrl) == null;
+    final ImageProvider? previewProvider = _pendingLocalPhotoBytes != null
+        ? MemoryImage(_pendingLocalPhotoBytes!)
+        : (hasValidPreviewUrl
+              ? NetworkImage(previewUrl)
+              : savedLocalBytes != null
+              ? MemoryImage(savedLocalBytes)
+              : null);
+
     final needsVerification =
         !isGuest && authState.user != null && !authState.user!.emailVerified;
 
+    final localeTag = Localizations.maybeLocaleOf(context)?.toLanguageTag();
     final createdText = profile == null
         ? '—'
-        : DateFormat.yMMMd().format(profile.createdAt.toLocal());
+        : DateFormat.yMMMd(localeTag).format(profile.createdAt.toLocal());
 
     return PopScope(
       canPop: !_isDirty,
@@ -262,10 +359,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       CircleAvatar(
                         radius: 30,
                         backgroundColor: AppTheme.lightGreen,
-                        foregroundImage: hasValidAvatarUrl
-                            ? NetworkImage(avatarUrl)
-                            : null,
-                        onForegroundImageError: hasValidAvatarUrl
+                        foregroundImage: headerAvatarProvider,
+                        onForegroundImageError: headerAvatarProvider != null
                             ? (_, _) {}
                             : null,
                         child: Icon(
@@ -452,24 +547,53 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             validator: AuthValidators.validateFullName,
                           ),
                           const SizedBox(height: 12),
+                          TextFormField(
+                            initialValue:
+                                profile?.email ?? authState.user?.email ?? '',
+                            readOnly: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Email Address',
+                              prefixIcon: Icon(Icons.email_outlined),
+                            ),
+                            validator: AuthValidators.validateEmail,
+                          ),
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: _saving ? null : _pickAndValidatePhoto,
+                            icon: const Icon(Icons.upload_rounded, size: 18),
+                            label: const Text(
+                              'Upload Photo (JPG/PNG/WEBP, max 5 MB)',
+                            ),
+                          ),
+                          if (_photoPickError != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              _photoPickError!,
+                              style: const TextStyle(
+                                color: AppTheme.errorRed,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
                           BlurValidatedField(
                             controller: _photoCtrl,
                             keyboardType: TextInputType.url,
                             onChanged: (_) => setState(() {}),
                             decoration: const InputDecoration(
-                              labelText: 'Profile Photo URL (optional)',
+                              labelText: 'Or Profile Photo URL (optional)',
                               prefixIcon: Icon(Icons.image_outlined),
                             ),
                             validator: AuthValidators.validateOptionalPhotoUrl,
                           ),
-                          if (hasValidPreviewUrl) ...[
+                          if (previewProvider != null) ...[
                             const SizedBox(height: 12),
                             Row(
                               children: [
                                 CircleAvatar(
                                   radius: 22,
                                   backgroundColor: AppTheme.lightGreen,
-                                  foregroundImage: NetworkImage(previewUrl),
+                                  foregroundImage: previewProvider,
                                   onForegroundImageError: (_, _) {},
                                   child: const Icon(
                                     Icons.broken_image_outlined,
@@ -478,10 +602,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
-                                    'Photo URL preview',
-                                    style: TextStyle(fontSize: 12.5),
+                                    _pendingLocalPhotoBytes != null
+                                        ? 'Selected photo preview (tap Save Profile to apply)'
+                                        : 'Photo preview',
+                                    style: const TextStyle(fontSize: 12.5),
                                   ),
                                 ),
                               ],

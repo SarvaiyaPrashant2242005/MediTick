@@ -174,4 +174,32 @@ class SettingsRepository {
     await setThemeModeName('light');
     return reset;
   }
+
+  String? getProfilePhotoBase64(String uid) =>
+      _db.appMetaBox.get('${HiveBoxes.profilePhotoPrefix}$uid') as String?;
+
+  Future<void> setProfilePhotoBase64(String uid, String? base64Data) async {
+    final key = '${HiveBoxes.profilePhotoPrefix}$uid';
+    if (base64Data == null || base64Data.isEmpty) {
+      await _db.appMetaBox.delete(key);
+    } else {
+      await _db.appMetaBox.put(key, base64Data);
+    }
+  }
+
+  Map<String, dynamic>? getMedicineDraft() {
+    final raw = _db.appMetaBox.get(HiveBoxes.draftMedicineKey);
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return null;
+  }
+
+  Future<void> saveMedicineDraft(Map<String, dynamic>? draft) async {
+    if (draft == null) {
+      await _db.appMetaBox.delete(HiveBoxes.draftMedicineKey);
+    } else {
+      await _db.appMetaBox.put(HiveBoxes.draftMedicineKey, draft);
+    }
+  }
 }

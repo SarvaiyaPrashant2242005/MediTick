@@ -50,6 +50,20 @@ class AuthController extends Notifier<AuthState> {
     final authService = ref.read(authServiceProvider);
     final settingsRepo = ref.read(settingsRepositoryProvider);
 
+    // Check connectivity & notification permissions up front alongside session restoration.
+    unawaited(
+      ref
+          .read(connectivityServiceProvider)
+          .checkStatus()
+          .then<void>((_) {}, onError: (_) {}),
+    );
+    unawaited(
+      ref
+          .read(notificationServiceProvider)
+          .getPermissionStatus()
+          .then<void>((_) {}, onError: (_) {}),
+    );
+
     final current = authService.currentUser;
     if (current != null) {
       await Future.wait([_applySignedInUser(current), splashHold]);
@@ -495,7 +509,8 @@ class AuthController extends Notifier<AuthState> {
     } catch (_) {}
 
     // Preserve local medicines/doses during logout as required while clearing
-    // guest flag & in-memory auth state.
+    // guest flag & in-memory auth state; GoRouter blocks /home & /profile until login,
+    // and switching to a different UID clears prior user's local records.
     await settingsRepo.setGuestSessionActive(false);
     await ref.read(authServiceProvider).signOut();
 
