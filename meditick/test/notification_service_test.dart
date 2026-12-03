@@ -337,4 +337,73 @@ void main() {
       expect(doseRepo.getAllDoses(), isNotEmpty);
     },
   );
+
+  test(
+    'snoozed reminder survives reconcileReminders while scheduled and cancels once marked taken',
+    () async {
+      final now = DateTime.now();
+      final med = await medRepo.addMedicine(
+        name: 'Amoxicillin',
+        dosage: '500',
+        unit: 'mg',
+        frequency: MedicineFrequency.daily,
+        scheduleTimes: const ['08:00'],
+        startDate: now,
+      );
+      await notificationService.reconcileReminders(now: now);
+      final dose = doseRepo.getUpcomingScheduledDoses().firstWhere(
+        (d) => d.medicineId == med.id,
+      );
+
+      await notificationService.snoozeDose(dose.id);
+      expect(
+        gateway.scheduled.values.any(
+          (req) =>
+              NotificationPayload.tryParse(req.payload)?.type == 'dose_snooze',
+        ),
+        isTrue,
+      );
+
+      // Re-reconciling while dose is still scheduled MUST keep the active snooze intact!
+      await notificationService.reconcileReminders(now: now);
+      expect(
+        gateway.scheduled.values.any(
+          (req) =>
+              NotificationPayload.tryParse(req.payload)?.type == 'dose_snooze',
+        ),
+        isTrue,
+      );
+
+      // Once marked taken, reconcileReminders cancels the snooze alert automatically.
+      await doseRepo.updateDoseStatus(
+        doseId: dose.id,
+        status: DoseStatus.taken,
+      );
+      await notificationService.reconcileReminders(now: now);
+      expect(
+        gateway.scheduled.values.any(
+          (req) =>
+              NotificationPayload.tryParse(req.payload)?.type == 'dose_snooze',
+        ),
+        isFalse,
+      );
+    },
+  );
+
+  test('scheduleTestReminder schedules an exact 5-second test alert', () async {
+    gateway.exactAlarmsEnabled = true;
+    final ok = await notificationService.scheduleTestReminder();
+    expect(ok, isTrue);
+    expect(
+      gateway.scheduled.values.any(
+        (req) =>
+            NotificationPayload.tryParse(req.payload)?.type == 'test_reminder',
+      ),
+      isTrue,
+    );
+    expect(
+      gateway.scheduleModesUsed,
+      contains(AndroidScheduleMode.exactAllowWhileIdle),
+    );
+  });
 }

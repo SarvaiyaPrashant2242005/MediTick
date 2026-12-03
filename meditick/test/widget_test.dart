@@ -76,7 +76,7 @@ void main() {
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('meditick_widget_');
     db = DatabaseService();
-    await db.init(testPath: tempDir.path);
+    await db.init(inMemory: true);
   });
 
   tearDown(() async {
