@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -19,6 +20,7 @@ import 'package:meditick/models/user_profile.dart';
 import 'package:meditick/providers/app_state_providers.dart';
 import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/providers/service_providers.dart';
+import 'package:meditick/services/auth_service.dart';
 import 'package:meditick/services/connectivity_service.dart';
 import 'package:meditick/services/database_service.dart';
 import 'package:meditick/services/firebase_service.dart';
@@ -483,6 +485,186 @@ void main() {
           await tester.pump(const Duration(milliseconds: 20));
         }
         expect(container.read(themeModeProvider), ThemeMode.light);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+      },
+    );
+
+    testWidgets(
+      'ProfileScreen validates image format/size and previews uploaded photo',
+      timeout: const Timeout(Duration(seconds: 15)),
+      (tester) async {
+        final now = DateTime.utc(2026, 12, 2);
+        PickedProfilePhoto nextPick = PickedProfilePhoto(
+          fileName: 'bad.gif',
+          bytes: Uint8List.fromList([1, 2, 3]),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseServiceProvider.overrideWithValue(db),
+              authControllerProvider.overrideWith(
+                () => _FixedAuthController(
+                  AuthState(
+                    status: AuthStatus.authenticated,
+                    user: const AuthUserInfo(
+                      uid: 'u1',
+                      isAnonymous: false,
+                      email: 'jane@meditick.app',
+                      emailVerified: false,
+                    ),
+                    profile: UserProfile(
+                      uid: 'u1',
+                      fullName: 'Dr. Jane',
+                      email: 'jane@meditick.app',
+                      isAnonymous: false,
+                      createdAt: now,
+                      updatedAt: now,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: ProfileScreen(onPickProfileImage: () async => nextPick),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Email Not Verified'), findsOneWidget);
+
+        await tester.ensureVisible(find.textContaining('Upload Photo'));
+        await tester.tap(find.textContaining('Upload Photo'));
+        await tester.pump();
+        expect(find.textContaining('Unsupported image format'), findsOneWidget);
+
+        final validPng = Uint8List.fromList([
+          0x89,
+          0x50,
+          0x4E,
+          0x47,
+          0x0D,
+          0x0A,
+          0x1A,
+          0x0A,
+          0x00,
+          0x00,
+          0x00,
+          0x0D,
+          0x49,
+          0x48,
+          0x44,
+          0x52,
+          0x00,
+          0x00,
+          0x00,
+          0x01,
+          0x00,
+          0x00,
+          0x00,
+          0x01,
+          0x08,
+          0x06,
+          0x00,
+          0x00,
+          0x00,
+          0x1F,
+          0x15,
+          0xC4,
+          0x89,
+          0x00,
+          0x00,
+          0x00,
+          0x0A,
+          0x49,
+          0x44,
+          0x41,
+          0x54,
+          0x78,
+          0x9C,
+          0x63,
+          0x00,
+          0x01,
+          0x00,
+          0x00,
+          0x05,
+          0x00,
+          0x01,
+          0x0D,
+          0x0A,
+          0x2D,
+          0xB4,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x49,
+          0x45,
+          0x4E,
+          0x44,
+          0xAE,
+          0x42,
+          0x60,
+          0x82,
+        ]);
+        nextPick = PickedProfilePhoto(fileName: 'avatar.png', bytes: validPng);
+        await tester.tap(find.textContaining('Upload Photo'));
+        await tester.pump();
+        expect(find.textContaining('Selected photo preview'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+      },
+    );
+
+    testWidgets(
+      'Auth and Onboarding screens render without overflow at 320px width and 2.0x text scale',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        for (final screen in <Widget>[
+          const SplashScreen(isOffline: true),
+          const OnboardingScreen(),
+          const WelcomeScreen(),
+          const LoginScreen(),
+          const RegisterScreen(),
+          const ForgotPasswordScreen(),
+        ]) {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                authControllerProvider.overrideWith(
+                  () => _FixedAuthController(
+                    const AuthState(status: AuthStatus.unauthenticated),
+                  ),
+                ),
+              ],
+              child: MaterialApp(
+                theme: AppTheme.light(),
+                darkTheme: AppTheme.dark(),
+                themeMode: ThemeMode.dark,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: const TextScaler.linear(2.0)),
+                  child: child!,
+                ),
+                home: screen,
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        }
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump(Duration.zero);

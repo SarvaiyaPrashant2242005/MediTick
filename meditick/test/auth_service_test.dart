@@ -280,6 +280,27 @@ void main() {
         AuthValidators.validateOptionalPhotoUrl('https://meditick.app/a.png'),
         isNull,
       );
+      expect(
+        AuthValidators.validateProfileImageFile(
+          fileName: 'avatar.gif',
+          byteLength: 1024,
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidators.validateProfileImageFile(
+          fileName: 'avatar.png',
+          byteLength: 6 * 1024 * 1024,
+        ),
+        isNotNull,
+      );
+      expect(
+        AuthValidators.validateProfileImageFile(
+          fileName: 'avatar.png',
+          byteLength: 2048,
+        ),
+        isNull,
+      );
     });
 
     test('maps FirebaseAuthException codes to user-friendly messages', () {
@@ -299,11 +320,27 @@ void main() {
       final notFound = AuthService.mapFirebaseAuthException(
         fb.FirebaseAuthException(code: 'user-not-found'),
       );
+      final code400 = AuthService.mapFirebaseAuthException(
+        fb.FirebaseAuthException(code: '400'),
+      );
+      final code403 = AuthService.mapFirebaseAuthException(
+        fb.FirebaseAuthException(code: '403'),
+      );
+      final code500 = AuthService.mapFirebaseAuthException(
+        fb.FirebaseAuthException(code: '500'),
+      );
+      final timeout = AuthService.mapFirebaseAuthException(
+        fb.FirebaseAuthException(code: 'timeout'),
+      );
       expect(invalid.message, contains('valid email'));
       expect(wrong.message.toLowerCase(), contains('incorrect'));
       expect(notFound.message, contains('not registered yet'));
       expect(network.message, contains('Network error'));
       expect(disabled.message, contains('disabled'));
+      expect(code400.message, contains('400'));
+      expect(code403.message, contains('403'));
+      expect(code500.message, contains('500'));
+      expect(timeout.message.toLowerCase(), contains('timed out'));
     });
   });
 
