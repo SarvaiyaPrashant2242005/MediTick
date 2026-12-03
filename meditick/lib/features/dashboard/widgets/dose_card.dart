@@ -67,140 +67,144 @@ class DoseCard extends StatelessWidget {
     final takeFg = isDark ? const Color(0xFF052E16) : Colors.white;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        child: Row(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                MedicinePhotoAvatar(
-                  medicineName: dose.medicineName,
-                  accentColor: badgeFg,
-                  photoBase64: medicinePhotoBase64,
-                  subtitle: '${dose.dosage} · $timeLabel',
-                  fallbackIcon: isTaken
-                      ? Icons.check_circle_rounded
-                      : isSkipped
-                      ? Icons.fast_forward_rounded
-                      : Icons.medication_rounded,
-                  size: 60,
-                  borderRadius: 15,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            MedicinePhotoAvatar(
+              medicineName: dose.medicineName,
+              accentColor: badgeFg,
+              photoBase64: medicinePhotoBase64,
+              subtitle: '${dose.dosage} · $timeLabel',
+              fallbackIcon: isTaken
+                  ? Icons.check_circle_rounded
+                  : isSkipped
+                  ? Icons.fast_forward_rounded
+                  : Icons.medication_rounded,
+              size: 46,
+              borderRadius: 12,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    dose.medicineName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    dose.dosage,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 4,
                     children: [
-                      Text(
-                        dose.medicineName,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        dose.dosage,
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurfaceVariant,
+                        decoration: BoxDecoration(
+                          color: periodBg,
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                      ),
-                      const SizedBox(height: 7),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: periodBg,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(period.icon, size: 15, color: periodFg),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '${period.label} · $timeLabel',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: periodFg,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: badgeBg,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              statusText,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(period.icon, size: 13, color: periodFg),
+                            const SizedBox(width: 4),
+                            Text(
+                              timeLabel,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
-                                color: badgeFg,
+                                color: periodFg,
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      if (!isScheduled)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeBg,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            statusText,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: badgeFg,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                if (isScheduled) ...[
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: onMarkTaken,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: takeBg,
-                        foregroundColor: takeFg,
-                        minimumSize: const Size(0, 42),
-                      ),
-                      icon: const Icon(Icons.check_circle_rounded, size: 19),
-                      label: const Text('Take Now'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: onSkip,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 42),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                    ),
-                    icon: const Icon(Icons.close_rounded, size: 18),
-                    label: const Text('Skip'),
-                  ),
-                ] else ...[
-                  const Spacer(),
-                  TextButton.icon(
-                    onPressed: onResetScheduled,
-                    icon: const Icon(Icons.undo_rounded, size: 18),
-                    label: const Text('Undo'),
-                  ),
                 ],
-              ],
+              ),
             ),
+            const SizedBox(width: 6),
+            if (isScheduled) ...[
+              IconButton(
+                tooltip: 'Skip dose',
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                padding: EdgeInsets.zero,
+                onPressed: onSkip,
+                icon: const Icon(Icons.close_rounded, size: 19),
+              ),
+              const SizedBox(width: 2),
+              FilledButton.icon(
+                onPressed: onMarkTaken,
+                style: FilledButton.styleFrom(
+                  backgroundColor: takeBg,
+                  foregroundColor: takeFg,
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: const Text('Take'),
+              ),
+            ] else
+              TextButton(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                ),
+                onPressed: onResetScheduled,
+                child: const Text('Undo'),
+              ),
           ],
         ),
       ),
