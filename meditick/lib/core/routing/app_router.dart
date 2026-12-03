@@ -48,8 +48,12 @@ String? evaluateAuthRedirect({
       authStatus == AuthStatus.guest || authStatus == AuthStatus.authenticated;
 
   if (isSignedIn) {
-    if (authStatus == AuthStatus.guest && location == AppRoutes.register) {
-      // Guest users are allowed to visit /register to upgrade their account!
+    // Guest users can visit /register (to upgrade), /login (to sign in & merge),
+    // and /forgot-password when initiated from guest login/profile.
+    if (authStatus == AuthStatus.guest &&
+        (location == AppRoutes.register ||
+            location == AppRoutes.login ||
+            location == AppRoutes.forgotPassword)) {
       return null;
     }
 

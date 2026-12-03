@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:meditick/core/theme/app_theme.dart';
 import 'package:meditick/core/utils/auth_validators.dart';
+import 'package:meditick/core/widgets/meditick_brand_logo.dart';
 import 'package:meditick/providers/auth_provider.dart';
 import 'package:meditick/services/auth_service.dart';
 
@@ -99,102 +100,127 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         title: const Text('Reset Password'),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Forgot your password?',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Enter the email address linked to your MediTick account and we will send password reset instructions.',
-                  style: TextStyle(color: AppTheme.secondaryText, fontSize: 14),
-                ),
-                const SizedBox(height: 20),
-                if (_error != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.red.shade200),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: MediTickBrandLogo(size: 48, borderRadius: 14),
                     ),
-                    child: Text(
-                      _error!,
+                    const SizedBox(height: 14),
+                    Text(
+                      'Forgot your password?',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Enter the email address linked to your MediTick account and we will send password reset instructions.',
                       style: TextStyle(
-                        color: Colors.red.shade800,
-                        fontSize: 13,
+                        color: AppTheme.secondaryText,
+                        fontSize: 14,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                if (_sent) ...[
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppTheme.lightGreen,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.mark_email_read_outlined,
-                          color: AppTheme.primaryGreen,
+                    const SizedBox(height: 18),
+                    if (_error != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.red.shade200),
                         ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'If an account matches this email, a reset link has been sent. Please check your inbox and spam folder.',
-                            style: TextStyle(
-                              color: AppTheme.darkGreen,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                        child: Text(
+                          _error!,
+                          style: TextStyle(
+                            color: Colors.red.shade800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    if (_sent) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppTheme.lightGreen,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(
+                              Icons.mark_email_read_outlined,
+                              color: AppTheme.primaryGreen,
                             ),
-                          ),
+                            SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'If an account matches this email, a reset link has been sent. Please check your inbox and spam folder.',
+                                style: TextStyle(
+                                  color: AppTheme.darkGreen,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextFormField(
+                              controller: _emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                labelText: 'Email Address',
+                                hintText: 'you@example.com',
+                                prefixIcon: Icon(Icons.email_outlined),
+                              ),
+                              validator: AuthValidators.validateEmail,
+                            ),
+                            const SizedBox(height: 18),
+                            FilledButton(
+                              onPressed: (_sending || _cooldownSeconds > 0)
+                                  ? null
+                                  : _sendReset,
+                              child: _sending
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Text(
+                                      _cooldownSeconds > 0
+                                          ? 'Resend in ${_cooldownSeconds}s'
+                                          : (_sent
+                                                ? 'Resend Reset Email'
+                                                : 'Send Reset Link'),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-                TextFormField(
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email Address',
-                    prefixIcon: Icon(Icons.email_outlined),
-                  ),
-                  validator: AuthValidators.validateEmail,
+                  ],
                 ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: (_sending || _cooldownSeconds > 0)
-                      ? null
-                      : _sendReset,
-                  child: _sending
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          _cooldownSeconds > 0
-                              ? 'Resend in ${_cooldownSeconds}s'
-                              : (_sent
-                                    ? 'Resend Reset Email'
-                                    : 'Send Reset Link'),
-                        ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

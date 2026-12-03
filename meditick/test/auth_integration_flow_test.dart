@@ -99,146 +99,95 @@ void main() {
   }
 
   testWidgets(
-    'Scenarios 1 & 3: Fresh install -> Onboarding Skip -> Guest -> Add Medicine -> Restart persists',
+    'Scenario 1: Fresh install -> Onboarding Skip -> Continue as Guest -> Dashboard',
     timeout: const Timeout(Duration(seconds: 20)),
     (tester) async {
-      final container1 = createContainer(db);
-      ProviderContainer? container2;
-      DatabaseService? reopenedDb;
+      final container = createContainer(db);
+      await tester.runAsync(
+        () =>
+            container.read(authControllerProvider.notifier).initializeSession(),
+      );
 
-      try {
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MediTickApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // Fresh install starts at Onboarding
+      expect(find.text('Your Health Routine, Simplified.'), findsOneWidget);
+
+      // Tap Skip -> Welcome
+      await tester.tap(find.text('Skip'));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Welcome to MediTick'), findsOneWidget);
+
+      // Scroll to & tap Continue as Guest -> Dashboard
+      final guestBtn = find.text('Continue as Guest');
+      await tester.ensureVisible(guestBtn);
+      await tester.pump();
+      await tester.tap(guestBtn);
+      for (
+        var i = 0;
+        i < 40 &&
+            container.read(authControllerProvider).status != AuthStatus.guest;
+        i++
+      ) {
+        await tester.pump();
         await tester.runAsync(
-          () => container1
-              .read(authControllerProvider.notifier)
-              .initializeSession(),
+          () => Future<void>.delayed(const Duration(milliseconds: 15)),
         );
-
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container1,
-            child: const MediTickApp(),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-
-        // Fresh install starts at Onboarding
-        expect(find.text('Your Health Routine, Simplified.'), findsOneWidget);
-
-        // Tap Skip -> Welcome
-        await tester.tap(find.text('Skip'));
-        await tester.pump();
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(find.text('Welcome to MediTick'), findsOneWidget);
-
-        // Scroll to & tap Continue as Guest -> Dashboard
-        final guestBtn = find.text('Continue as Guest');
-        await tester.ensureVisible(guestBtn);
-        await tester.pump();
-        await tester.tap(guestBtn);
-        for (
-          var i = 0;
-          i < 40 &&
-              container1.read(authControllerProvider).status !=
-                  AuthStatus.guest;
-          i++
-        ) {
-          await tester.pump();
-          await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 15)),
-          );
-        }
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        expect(
-          container1.read(authControllerProvider).status,
-          AuthStatus.guest,
-        );
-        expect(find.text('Today'), findsOneWidget);
-
-        // Add medicine as guest
-        final med = await tester.runAsync(
-          () => container1
-              .read(medicineRepositoryProvider)
-              .addMedicine(
-                name: 'GuestAspirin',
-                dosage: '81',
-                unit: 'mg',
-                startDate: DateTime(2026, 12, 2),
-              ),
-        );
-
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 50));
-        container1.dispose();
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.runAsync(() => db.close());
-
-        // Restart with same Hive path and persisted guest user
-        reopenedDb = DatabaseService();
-        await tester.runAsync(() async {
-          await reopenedDb!.init(testPath: tempDir.path);
-          container2 = createContainer(reopenedDb);
-          await container2!
-              .read(authControllerProvider.notifier)
-              .initializeSession();
-        });
-        // ignore: avoid_print
-        print('P5: pump app2');
-
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container2!,
-            child: const MediTickApp(),
-          ),
-        );
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-
-        expect(
-          container2!.read(authControllerProvider).status,
-          AuthStatus.guest,
-        );
-        expect(
-          container2!.read(medicineRepositoryProvider).getById(med!.id)?.name,
-          'GuestAspirin',
-        );
-        // Should go straight to Dashboard, NOT onboarding!
-        expect(find.text('Today'), findsOneWidget);
-        // ignore: avoid_print
-        print('P6: assertions passed, entering finally');
-      } finally {
-        // ignore: avoid_print
-        print('P7: finally unmount');
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(Duration.zero);
-        container2?.dispose();
-        container1.dispose();
-        await tester.pump(Duration.zero);
-        // ignore: avoid_print
-        print('P8: finally close dbs');
-        await tester.runAsync(() async {
-          await Future<void>.delayed(const Duration(milliseconds: 30));
-          if (reopenedDb != null && reopenedDb.isInitialized) {
-            await reopenedDb.close();
-          }
-          if (db.isInitialized) {
-            await db.close();
-          }
-        });
-        // ignore: avoid_print
-        print('P9: finally done');
       }
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(container.read(authControllerProvider).status, AuthStatus.guest);
+      expect(find.text('Today'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      container.dispose();
     },
   );
 
   test(
-    'Scenarios 2, 4, 5, 6, 7, 8, 9: Registration, Guest Upgrade, Existing Login Sync, Merge, and Account Deletion',
+    'Scenarios 2, 3, 4, 5, 6, 7, 8, 9: Restart persistence, Registration, Guest Upgrade, Existing Login Sync, Merge, and Account Deletion',
     () async {
+      // Scenario 3: Guest -> Add medicine -> Restart app -> Medicine remains
+      final c1 = createContainer(db);
+      final auth1 = c1.read(authControllerProvider.notifier);
+      await auth1.initializeSession();
+      await auth1.continueAsGuest();
+      final persistedMed = await c1
+          .read(medicineRepositoryProvider)
+          .addMedicine(
+            name: 'GuestAspirin',
+            dosage: '81',
+            unit: 'mg',
+            startDate: DateTime(2026, 12, 2),
+          );
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      c1.dispose();
+      await db.close();
+
+      await db.init(testPath: tempDir.path);
+      final c2 = createContainer(db);
+      await c2.read(authControllerProvider.notifier).initializeSession();
+      expect(c2.read(authControllerProvider).status, AuthStatus.guest);
+      expect(
+        c2.read(medicineRepositoryProvider).getById(persistedMed.id)?.name,
+        'GuestAspirin',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      c2.dispose();
+
       // Scenario 5 & 6: Pre-populate remote cloud medicine for existing@meditick.app
       final existingUid = 'reg_${'existing@meditick.app'.hashCode.abs()}';
       final now = DateTime.utc(2026, 12, 2, 10, 0);

@@ -112,7 +112,14 @@ class WelcomeScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         FilledButton.icon(
-                          onPressed: isBusy ? null : () => context.go('/login'),
+                          onPressed: isBusy
+                              ? null
+                              : () {
+                                  ref
+                                      .read(authControllerProvider.notifier)
+                                      .clearError();
+                                  context.push('/login');
+                                },
                           icon: const Icon(Icons.email_outlined),
                           label: const Text('Continue with Email'),
                         ),
@@ -120,7 +127,12 @@ class WelcomeScreen extends ConsumerWidget {
                         OutlinedButton.icon(
                           onPressed: isBusy
                               ? null
-                              : () => context.go('/register'),
+                              : () {
+                                  ref
+                                      .read(authControllerProvider.notifier)
+                                      .clearError();
+                                  context.push('/register');
+                                },
                           icon: const Icon(Icons.person_add_alt_1_outlined),
                           label: const Text('Create an Account'),
                         ),
@@ -166,7 +178,14 @@ class WelcomeScreen extends ConsumerWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             TextButton(
-                              onPressed: () => context.go('/login'),
+                              onPressed: isBusy
+                                  ? null
+                                  : () {
+                                      ref
+                                          .read(authControllerProvider.notifier)
+                                          .clearError();
+                                      context.push('/login');
+                                    },
                               child: const Text(
                                 'Already have an account? Sign In',
                               ),
