@@ -128,12 +128,39 @@ nav{height:76px;display:flex;align-items:center;justify-content:space-between}
 .bar i{width:100%;border-radius:10px 10px 4px 4px;background:linear-gradient(180deg,var(--green),var(--primary));height:0;transition:height 1s cubic-bezier(.2,.8,.2,1);box-shadow:6px 0 0 rgba(15,61,34,.18)}
 
 /* steps */
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:35px;position:relative}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;position:relative}
 .steps::before{content:"";position:absolute;top:34px;left:16%;right:16%;border-top:2px dashed #b6d8c0}
 .step{text-align:center;position:relative}
 .sn{width:68px;height:68px;margin:0 auto 20px;display:grid;place-items:center;border-radius:20px;background:#fff;border:2px solid var(--light);color:var(--primary);font:800 22px 'Plus Jakarta Sans';box-shadow:0 12px 22px rgba(21,128,61,.14);transition:transform .5s}
 .step:hover .sn{transform:rotateY(180deg) scale(1.08);background:var(--primary);color:#fff}
 .step h3{margin-bottom:8px}.step p{color:var(--muted);line-height:1.7;font-size:14px}
+
+/* user guide */
+.guide-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 auto 28px}
+.guide-tab{border:1px solid var(--border);background:var(--bg);color:var(--text);padding:11px 18px;border-radius:30px;font:700 13px 'DM Sans';cursor:pointer;transition:.25s}
+.guide-tab:hover{border-color:var(--primary);color:var(--primary)}
+.guide-tab.on{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 8px 18px rgba(21,128,61,.22)}
+.guide-panel{display:none;background:var(--bg);border:1px solid var(--border);border-radius:26px;padding:30px}
+.guide-panel.on{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start;animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.guide-list{display:grid;gap:14px}
+.guide-item{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px}
+.guide-num{width:32px;height:32px;flex:none;border-radius:10px;background:var(--light);color:var(--dark);display:grid;place-items:center;font:800 14px 'Plus Jakarta Sans'}
+.guide-item h4{font-size:15px;margin-bottom:4px;font-family:'Plus Jakarta Sans'}
+.guide-item p{font-size:13.5px;color:var(--muted);line-height:1.65}
+.guide-side{background:#fff;border:1px solid var(--border);border-radius:20px;padding:22px}
+.guide-side h4{font-size:16px;margin-bottom:12px;font-family:'Plus Jakarta Sans';display:flex;align-items:center;gap:8px}
+.guide-tips{list-style:none;display:grid;gap:10px;font-size:13.5px;color:var(--muted);line-height:1.6}
+.guide-tips li{display:flex;gap:8px;align-items:flex-start}
+.guide-tips li::before{content:"✓";color:var(--primary);font-weight:800}
+.faq-wrap{max-width:860px;margin:46px auto 0;display:grid;gap:12px}
+.faq-wrap h3{text-align:center;font-size:22px;margin-bottom:8px}
+details.faq{background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:16px 20px;transition:border-color .2s}
+details.faq[open]{border-color:var(--primary);background:#fff}
+details.faq summary{font-weight:700;font-size:15px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+details.faq summary::after{content:"+";font-size:20px;color:var(--primary);font-weight:700;flex:none}
+details.faq[open] summary::after{content:"−"}
+details.faq p{margin-top:10px;font-size:14px;color:var(--muted);line-height:1.7}
 
 /* cta */
 .cta{background:radial-gradient(circle at 20% 0%,#1d6b3d,var(--dark) 60%);border-radius:30px;padding:80px 25px;text-align:center;color:#fff;position:relative;overflow:hidden}
@@ -182,6 +209,7 @@ nav{height:68px}
 .split{grid-template-columns:1fr;text-align:center}.split .tabs{justify-content:center}
 .chart{transform:none;max-width:560px;margin:0 auto;width:100%;text-align:left}
 .section{padding:75px 0}.sh{margin-bottom:42px}
+.guide-panel.on{grid-template-columns:1fr}
 .steps{gap:22px}.steps::before{display:none}}
 @media(max-width:600px){
 .nav-dl{padding:11px 14px;font-size:13px}
@@ -197,6 +225,7 @@ nav{height:68px}
 .step .sn{width:56px;height:56px;margin:0;grid-row:span 2;font-size:19px}
 .section{padding:60px 0}
 .card{padding:24px}
+.guide-panel{padding:18px}
 .chart{padding:20px;border-radius:20px}.chart-top b{font-size:28px}.bars{height:150px;gap:6px}
 .cta{padding:56px 20px;border-radius:24px}.cta .btn{width:100%}
 .fi2{flex-direction:column;text-align:center}.fl{flex-wrap:wrap;justify-content:center}
@@ -217,9 +246,9 @@ footer{margin-top:40px}}
 
 <header id="hd"><div class="container"><nav>
   <a href="#" class="logo"><span class="logo-icon"><img src="./MetTick.png" alt="MediTick logo" class="logo-img"></span>MediTick</a>
-  <div class="nav-links" id="menu"><a href="#features">Features</a><a href="#insights">Insights</a><a href="#how-it-works">How it works</a><a href="#about">About</a></div>
+  <div class="nav-links" id="menu"><a href="#features">Features</a><a href="#insights">Insights</a><a href="#guide">User Guide</a><a href="#about">Download</a></div>
   <div class="nav-right">
-    <a href="./downloads/meditick.apk" class="btn btn-primary mag nav-dl" download>↓ Download</a>
+    <a href="./downloads/MediTick-v1.0.0.apk" class="btn btn-primary mag nav-dl" download="MediTick-v1.0.0.apk">↓ Download APK</a>
     <button class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span></button>
   </div>
 </nav></div></header>
@@ -231,10 +260,10 @@ footer{margin-top:40px}}
     <h1 id="h1">Take control of your <span class="g">medication routine.</span></h1>
     <p class="hero-description">Never lose track of your medicine schedule. Organize your medications, get timely reminders and stay consistent every day with MediTick.</p>
     <div class="hero-buttons">
-      <a href="./downloads/meditick.apk" class="btn btn-primary mag" download>⬇ Download for Android</a>
-      <a href="#features" class="btn btn-outline mag">Explore features</a>
+      <a href="./downloads/MediTick-v1.0.0.apk" class="btn btn-primary mag" download="MediTick-v1.0.0.apk">⬇ Download MediTick v1.0.0</a>
+      <a href="#guide" class="btn btn-outline mag">Read User Guide</a>
     </div>
-    <p class="hero-note">Android app · Offline-first · Simple to use</p>
+    <p class="hero-note">MediTick-v1.0.0.apk · Android (58.1 MB) · Offline-first · Dark &amp; Light Mode</p>
   </div>
 
   <div class="stage" id="stage">
@@ -267,12 +296,12 @@ footer{margin-top:40px}}
 <section class="section white" id="features"><div class="container">
   <div class="sh reveal"><span>Powerful features</span><h2>Everything you need. Nothing you don't.</h2><p>Simple tools to organize your medication schedule and make daily tracking easier.</p></div>
   <div class="features">
-    <article class="card tilt reveal" style="--i:0s"><div class="fi">⏰</div><h3>Smart medicine reminders</h3><p>Set custom medicine schedules and receive local notifications at your selected times.</p></article>
-    <article class="card tilt reveal" style="--i:.08s"><div class="fi">💊</div><h3>Medicine management</h3><p>Organize your medicines, dosage information, instructions and treatment schedules.</p></article>
-    <article class="card tilt reveal" style="--i:.16s"><div class="fi">📊</div><h3>Progress tracking</h3><p>Monitor scheduled, taken, skipped and missed doses through a simple dashboard.</p></article>
-    <article class="card tilt reveal" style="--i:0s"><div class="fi">📅</div><h3>Medication history</h3><p>Review your medication activity with daily history and calendar-based tracking.</p></article>
-    <article class="card tilt reveal" style="--i:.08s"><div class="fi">📈</div><h3>Adherence analytics</h3><p>Understand your consistency with weekly and monthly progress statistics.</p></article>
-    <article class="card tilt reveal" style="--i:.16s"><div class="fi">📱</div><h3>Offline-first experience</h3><p>Access your locally saved schedules and core features without internet.</p></article>
+    <article class="card tilt reveal" style="--i:0s"><div class="fi">⏰</div><h3>On-time medicine alarms</h3><p>Exact local reminders with 12-hour Morning, Afternoon, Evening, and Night indicators plus one-tap Mark Taken, Snooze 15m, and Skip actions.</p></article>
+    <article class="card tilt reveal" style="--i:.08s"><div class="fi">📷</div><h3>Medicine photos &amp; visual cards</h3><p>Snap a photo with your camera or pick from gallery so you always recognize the exact pill strip, bottle, or syrup at a glance.</p></article>
+    <article class="card tilt reveal" style="--i:.16s"><div class="fi">📊</div><h3>Daily &amp; Today dashboard</h3><p>Track scheduled, taken, skipped, and missed doses on a clean compact Today feed with quick Undo and As-Needed dose logging.</p></article>
+    <article class="card tilt reveal" style="--i:0s"><div class="fi">📅</div><h3>Flexible 12-hour schedules</h3><p>Configure Every day, Specific weekdays, Every N days, or As needed — tap any 12-hour time chip anytime to edit or remove it.</p></article>
+    <article class="card tilt reveal" style="--i:.08s"><div class="fi">📈</div><h3>7-day adherence analytics</h3><p>Review filtered dose logs, adherence streaks, and weekly progress bars in the History tab.</p></article>
+    <article class="card tilt reveal" style="--i:.16s"><div class="fi">🌙</div><h3>Offline-first + Cloud Sync</h3><p>Start immediately as a Guest offline, switch between Light, Dark, and Auto themes, and optionally sync across devices with an account.</p></article>
   </div>
 </div></section>
 
@@ -281,7 +310,7 @@ footer{margin-top:40px}}
     <h2>See how consistent you've been.</h2>
     <p>Switch between weekly and monthly views to spot patterns, and keep your streak going. The chart shows sample data.</p>
     <div class="tabs" role="tablist"><button class="on" data-v="w">This week</button><button data-v="m">This month</button></div>
-    <a href="./downloads/meditick.apk" class="btn btn-primary mag" download>⬇ Get MediTick</a>
+    <a href="./downloads/MediTick-v1.0.0.apk" class="btn btn-primary mag" download="MediTick-v1.0.0.apk">⬇ Get MediTick v1.0.0</a>
   </div>
   <div class="chart reveal" id="chart">
     <div class="chart-top"><div><small>Adherence</small><br><b id="avg">0%</b></div><small id="lbl">Last 7 days</small></div>
@@ -289,21 +318,100 @@ footer{margin-top:40px}}
   </div>
 </div></section>
 
-<section class="section white" id="how-it-works"><div class="container">
-  <div class="sh reveal"><span>Simple experience</span><h2>Get started in three easy steps</h2><p>Managing your medication routine doesn't have to be complicated.</p></div>
-  <div class="steps">
-    <div class="step reveal"><div class="sn">1</div><h3>Add your medicine</h3><p>Enter your medicine details, dosage and personal instructions.</p></div>
-    <div class="step reveal" style="--i:.12s"><div class="sn">2</div><h3>Set your schedule</h3><p>Choose your reminder times and configure your schedule.</p></div>
-    <div class="step reveal" style="--i:.24s"><div class="sn">3</div><h3>Track your progress</h3><p>Receive reminders and record your medication activity.</p></div>
+<section class="section white" id="guide"><div class="container">
+  <div class="sh reveal"><span>Complete User Guide</span><h2>How to use MediTick step by step</h2><p>From installing the Android APK to adding medicine photos, setting 12-hour schedules, and tracking every dose cleanly.</p></div>
+
+  <div class="steps" style="margin-bottom:46px">
+    <div class="step reveal"><div class="sn">1</div><h3>Install &amp; Start</h3><p>Download <strong>MediTick-v1.0.0.apk</strong>, allow installation on your Android device, and choose <strong>Continue as Guest</strong> (no sign-up needed) or create a free account.</p></div>
+    <div class="step reveal" style="--i:.12s"><div class="sn">2</div><h3>Add Medicine + Photo</h3><p>Open the <strong>Medicines</strong> tab, snap a photo using <strong>Camera</strong> or <strong>Gallery</strong>, pick your dosage &amp; instructions, and choose your custom <strong>12-hour reminder times</strong>.</p></div>
+    <div class="step reveal" style="--i:.24s"><div class="sn">3</div><h3>Take &amp; Track Daily</h3><p>Tap <strong>Take</strong> on the compact <strong>Today</strong> cards or directly from the Android reminder notification (<strong>Mark Taken</strong>, <strong>Snooze 15m</strong>, or <strong>Skip</strong>).</p></div>
+  </div>
+
+  <div class="guide-tabs" role="tablist" aria-label="MediTick Guide Sections">
+    <button class="guide-tab on" type="button" data-g="install">1. Install &amp; Setup</button>
+    <button class="guide-tab" type="button" data-g="medicines">2. Adding Medicines &amp; Photos</button>
+    <button class="guide-tab" type="button" data-g="reminders">3. Daily Doses &amp; Alerts</button>
+    <button class="guide-tab" type="button" data-g="history">4. History, Theme &amp; Sync</button>
+  </div>
+
+  <div class="guide-panel on" id="g-install">
+    <div class="guide-list">
+      <div class="guide-item"><div class="guide-num">1</div><div><h4>Download &amp; Install the APK</h4><p>Tap <strong>Download MediTick v1.0.0</strong> above to save <code>MediTick-v1.0.0.apk</code>. Open it from your Downloads notification or File Manager and allow <strong>Install unknown apps</strong> if Android prompts you.</p></div></div>
+      <div class="guide-item"><div class="guide-num">2</div><div><h4>Skip Onboarding &amp; Pick How to Start</h4><p>On the Welcome screen, tap <strong>Continue as Guest</strong> to use MediTick 100% offline right away, or tap <strong>Create an Account</strong> / <strong>Sign In</strong> to back up your schedule to the cloud.</p></div></div>
+      <div class="guide-item"><div class="guide-num">3</div><div><h4>Allow Notifications &amp; Exact Alarms</h4><p>When prompted (or in <strong>Settings → Medicine Reminders → Permissions</strong>), grant <strong>Notifications</strong> and <strong>Alarms &amp; Reminders</strong> so your alerts trigger strictly on time even when your phone screen is off.</p></div></div>
+    </div>
+    <aside class="guide-side">
+      <h4>📱 Quick Setup Tips</h4>
+      <ul class="guide-tips">
+        <li>Guest data stays stored locally on your device and never gets wiped.</li>
+        <li>If you create an account later from <strong>Settings</strong> or <strong>Profile</strong>, your existing guest medicines and history merge automatically.</li>
+        <li>On Xiaomi, Realme, Vivo, or Samsung phones, disable battery optimization for MediTick if Android restricts background alarms.</li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="guide-panel" id="g-medicines">
+    <div class="guide-list">
+      <div class="guide-item"><div class="guide-num">1</div><div><h4>Attach a Real Medicine Photo</h4><p>Inside <strong>Add Medicine</strong>, tap <strong>Camera</strong> to take a quick photo of the tablet strip or bottle, or tap <strong>Gallery</strong> to choose an existing picture. Tap any thumbnail on a card later to zoom in full screen.</p></div></div>
+      <div class="guide-item"><div class="guide-num">2</div><div><h4>Fill Dosage, Unit &amp; Meal Instructions</h4><p>Enter the medicine name, dosage amount, and unit (<code>tablet</code>, <code>capsule</code>, <code>ml</code>, <code>drops</code>, <code>puff</code>, <code>mg</code>), plus simple instructions like <em>After food</em> or <em>Before sleep</em>.</p></div></div>
+      <div class="guide-item"><div class="guide-num">3</div><div><h4>Set Flexible 12-Hour Times</h4><p>Pick your frequency (<em>Every day</em>, <em>Specific weekdays</em>, <em>Every N days</em>, or <em>As needed</em>) and add your <strong>AM/PM times</strong> via <strong>Add Time</strong> or quick presets. Tap any added time chip to edit it, or tap <strong>×</strong> to remove it.</p></div></div>
+    </div>
+    <aside class="guide-side">
+      <h4>👁️ Visual Cards for Everyone</h4>
+      <ul class="guide-tips">
+        <li>Every schedule time automatically displays a <strong>Morning (Sun)</strong>, <strong>Afternoon</strong>, <strong>Evening</strong>, or <strong>Night (Moon)</strong> icon so anyone can understand when to take it at a glance.</li>
+        <li>Use the top filter chips (<strong>All</strong>, <strong>Active</strong>, <strong>Paused</strong>) and the card toggle switch to pause temporary courses without losing history.</li>
+        <li>Pick distinct <strong>Tag Colors</strong> to separate blood pressure, diabetes, or vitamin medicines visually.</li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="guide-panel" id="g-reminders">
+    <div class="guide-list">
+      <div class="guide-item"><div class="guide-num">1</div><div><h4>Act Directly From Notifications</h4><p>When a medicine reminder arrives, expand the notification to tap <strong>Mark Taken</strong>, <strong>Snooze 15m</strong> (reschedules a fresh reminder 15 minutes later), or <strong>Skip</strong> — no need to open the app first.</p></div></div>
+      <div class="guide-item"><div class="guide-num">2</div><div><h4>Use the Compact Today Screen</h4><p>On the <strong>Today</strong> tab, see every dose due today with its photo/icon, time-of-day badge, green <strong>Take</strong> button, and <strong>Skip</strong> button. Accidentally tapped one? Tap <strong>Undo</strong> immediately.</p></div></div>
+      <div class="guide-item"><div class="guide-num">3</div><div><h4>Log As-Needed Medicines</h4><p>Medicines set to <em>As needed</em> appear at the bottom of <strong>Today</strong> and on the <strong>Medicines</strong> tab with a one-tap <strong>Log Dose</strong> chip whenever you take one.</p></div></div>
+    </div>
+    <aside class="guide-side">
+      <h4>🔔 Notification Controls</h4>
+      <ul class="guide-tips">
+        <li>Customize <strong>Reminder Sound</strong> and <strong>Vibration</strong> anytime inside <strong>Settings → Medicine Reminders</strong>.</li>
+        <li>Reminders work completely offline and automatically reschedule if you reboot your phone or change timezones.</li>
+        <li>Need to adjust a schedule? Tap any medicine card or its time badge to edit it directly.</li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="guide-panel" id="g-history">
+    <div class="guide-list">
+      <div class="guide-item"><div class="guide-num">1</div><div><h4>Check History &amp; 7-Day Adherence</h4><p>Open the <strong>History</strong> tab to view your overall adherence percentage, taken/skipped counts, 7-day bar chart, and filterable dose timeline (<strong>All</strong>, <strong>Taken</strong>, <strong>Skipped</strong>, <strong>Missed</strong>, <strong>Scheduled</strong>).</p></div></div>
+      <div class="guide-item"><div class="guide-num">2</div><div><h4>Switch Light, Dark, or Auto Theme</h4><p>Go to <strong>Settings → Appearance → App Theme</strong> to toggle between <strong>Light</strong>, <strong>Dark</strong>, and <strong>Auto</strong> (follows your phone system theme).</p></div></div>
+      <div class="guide-item"><div class="guide-num">3</div><div><h4>Profile Photo, Cloud Sync &amp; Account</h4><p>Open <strong>Profile</strong> (via the top-right profile icon or <strong>Settings → Account</strong>) to upload a profile photo, update your name, reset your password, or sync pending edits manually with <strong>Sync Now</strong>.</p></div></div>
+    </div>
+    <aside class="guide-side">
+      <h4>☁️ Offline-First Peace of Mind</h4>
+      <ul class="guide-tips">
+        <li>All edits save instantly to your device first — you never need an active internet connection to log a dose.</li>
+        <li>When you sign in and come online, <strong>Automatic Cloud Sync</strong> backs up your medicines and dose history seamlessly.</li>
+        <li>Signed-out local medicines stay preserved on the device unless you explicitly choose <strong>Delete Account</strong>.</li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="faq-wrap reveal">
+    <h3>Quick Answers</h3>
+    <details class="faq"><summary>Why didn't an earlier reminder time work after I edited a medicine?</summary><p>Whenever you edit a medicine's times or pause/unpause it, MediTick immediately cancels obsolete alarms and schedules the updated 12-hour times. Ensure <strong>Notifications</strong> and <strong>Alarms &amp; Reminders</strong> show checkmarks in <strong>Settings → Medicine Reminders → Permissions</strong>.</p></details>
+    <details class="faq"><summary>Can I change or delete the default reminder time?</summary><p>Yes! When adding a medicine, no default time is forced — tap <strong>Add Time</strong> or any quick preset, tap an existing chip to edit it in 12-hour AM/PM format, or tap <strong>×</strong> to remove it completely.</p></details>
+    <details class="faq"><summary>How do I upgrade from Guest to a cloud account without losing data?</summary><p>Go to <strong>Settings</strong> or <strong>Profile</strong> and tap <strong>Create Free Account</strong> inside the upgrade banner. MediTick links your credentials and preserves all existing medicines, photos, schedules, and dose history.</p></details>
   </div>
 </div></section>
 
 <section class="section" id="about"><div class="container">
   <div class="cta reveal">
     <h2>Make every reminder count.</h2>
-    <p>Bring more organization to your daily medication routine. Start using MediTick today.</p>
-    <a href="./downloads/meditick.apk" class="btn mag" download>⬇ Download MediTick for Android</a>
-    <p style="font-size:12px;margin:18px 0 0">Android APK · Free to download</p>
+    <p>Bring visual clarity and reliable offline reminders to your daily medication routine. Download MediTick for Android today.</p>
+    <a href="./downloads/MediTick-v1.0.0.apk" class="btn mag" download="MediTick-v1.0.0.apk">⬇ Download MediTick-v1.0.0.apk</a>
+    <p style="font-size:12px;margin:18px 0 0">Android APK · v1.0.0 (58.1 MB) · Free &amp; Offline-first</p>
   </div>
   <p class="disclaimer"><strong>Disclaimer:</strong> MediTick is a personal medication reminder and tracking application. It does not provide medical advice, diagnose conditions, recommend dosages or replace professional healthcare guidance. Always follow instructions from your qualified healthcare professional.</p>
 </div></section>
@@ -312,7 +420,7 @@ footer{margin-top:40px}}
 <footer class="container"><div class="fi2">
   <a href="#" class="logo"><span class="logo-icon"><img src="./MetTick.png" alt="MediTick logo" class="logo-img"></span>MediTick</a>
   <p class="fc">© <span id="year"></span> MediTick. All rights reserved.</p>
-  <div class="fl"><a href="#features">Features</a><a href="#about">About</a><a href="./privacy-policy.html">Privacy Policy</a></div>
+  <div class="fl"><a href="#features">Features</a><a href="#guide">User Guide</a><a href="#about">Download</a></div>
 </div></footer>
 
 <script>
@@ -408,6 +516,17 @@ function draw(k){
 }
 $$('.tabs button').forEach(function(b){b.addEventListener('click',function(){$$('.tabs button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');draw(b.dataset.v)})});
 new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!seen){seen=true;draw('w');o.disconnect()}},{threshold:.4}).observe($('#chart'));
+
+/* user guide tabs */
+$$('.guide-tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    $$('.guide-tab').forEach(function(x){x.classList.remove('on')});
+    $$('.guide-panel').forEach(function(p){p.classList.remove('on')});
+    t.classList.add('on');
+    var panel=$('#g-'+t.dataset.g);
+    if(panel)panel.classList.add('on');
+  });
+});
 
 /* ambient floating background particles */
 var cv=$('#bg'),cx=cv.getContext('2d'),P=[],W,H;
